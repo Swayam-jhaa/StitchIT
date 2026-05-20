@@ -57,3 +57,22 @@ export const ORDER_TYPE = {
 } as const;
 
 export type OrderType = typeof ORDER_TYPE[keyof typeof ORDER_TYPE];
+
+/**
+ * Authentication configuration
+ */
+export const AUTH = {
+  OTP_EXPIRY_MS: 5 * 60 * 1000, // 5 minutes
+  OTP_MAX_ATTEMPTS: 5,
+  SESSION_EXPIRY_MS: 30 * 24 * 60 * 60 * 1000, // 30 days
+  SESSION_COOKIE_NAME: "stitchit_session",
+  MOCK_OTP: "123456",
+} as const;
+
+/**
+ * Rate limiting configuration
+ */
+export const RATE_LIMIT = {
+  OTP_REQUEST: { limit: 5, windowMs: 10 * 60 * 1000 }, // 5 per 10 min
+  OTP_VERIFY: { limit: 10, windowMs: 10 * 60 * 1000 }, // 10 per 10 min
+} as const;
