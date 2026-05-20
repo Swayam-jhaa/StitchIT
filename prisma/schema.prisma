@@ -1,13 +1,918 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client"
+  provider = "prisma-client-js"
   output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum UserStatus {
+  active
+  blocked
+  invited
+  deleted
+
+  @@map("user_status")
+}
+
+enum RoleSlug {
+  customer
+  super_admin
+  finance
+  content_editor
+
+  @@map("role_slug")
+}
+
+enum AuthOtpPurpose {
+  login
+  signup
+  reset_login
+
+  @@map("auth_otp_purpose")
+}
+
+enum SessionStatus {
+  active
+  revoked
+  expired
+
+  @@map("session_status")
+}
+
+enum ProductStatus {
+  draft
+  active
+  inactive
+  archived
+
+  @@map("product_status")
+}
+
+enum VariantStatus {
+  active
+  inactive
+
+  @@map("variant_status")
+}
+
+enum MediaEntityType {
+  product
+  variant
+  banner
+  cms_block
+  page
+  testimonial
+  faq
+  site_setting
+  order_request
+
+  @@map("media_entity_type")
+}
+
+enum PricingType {
+  fixed
+  range
+  quote_required
+
+  @@map("pricing_type")
+}
+
+enum DeliveryRuleType {
+  fixed_days
+  range_days
+  custom_days
+
+  @@map("delivery_rule_type")
+}
+
+enum MeasurementFieldType {
+  number
+  select
+  text
+  boolean
+
+  @@map("measurement_field_type")
+}
+
+enum MeasurementUnit {
+  inch
+  cm
+
+  @@map("measurement_unit")
+}
+
+enum MeasurementProfileStatus {
+  active
+  archived
+
+  @@map("measurement_profile_status")
+}
+
+enum OrderType {
+  ready_made
+  alteration
+  repair
+
+  @@map("order_type")
+}
+
+enum OrderStatus {
+  placed
+  pickup_scheduled
+  under_stitching
+  out_for_delivery
+  delivered
+  cancelled
+  refund_requested
+  quote_pending
+  quote_shared
+  quote_approved
+  quote_rejected
+
+  @@map("order_status")
+}
+
+enum PaymentMethod {
+  stripe
+  cod
+
+  @@map("payment_method")
+}
+
+enum PaymentStatus {
+  pending
+  authorized
+  paid
+  failed
+  refunded
+  partially_refunded
+
+  @@map("payment_status")
+}
+
+enum RefundStatus {
+  pending
+  approved
+  processed
+  failed
+  rejected
+
+  @@map("refund_status")
+}
+
+enum FulfillmentChannel {
+  store_handled
+  whatsapp_handled
+
+  @@map("fulfillment_channel")
+}
+
+enum CmsPageStatus {
+  draft
+  published
+  archived
+
+  @@map("cms_page_status")
+}
+
+enum BannerStatus {
+  active
+  inactive
+
+  @@map("banner_status")
+}
+
+enum FaqStatus {
+  active
+  inactive
+
+  @@map("faq_status")
+}
+
+enum TestimonialStatus {
+  active
+  inactive
+
+  @@map("testimonial_status")
+}
+
+// ==========================================
+// MODELS
+// ==========================================
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  slug        String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  users User[]
+
+  @@map("roles")
+}
+
+model User {
+  id          String     @id @default(uuid()) @db.Uuid
+  roleId      String     @map("role_id") @db.Uuid
+  fullName    String     @map("full_name")
+  phone       String     @unique
+  email       String?    @unique
+  status      UserStatus @default(active)
+  avatarUrl   String?    @map("avatar_url")
+  lastLoginAt DateTime?  @map("last_login_at") @db.Timestamptz
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime?  @map("deleted_at") @db.Timestamptz
+
+  role                     Role                      @relation(fields: [roleId], references: [id])
+  sessions                 Session[]
+  addresses                Address[]
+  userMeasurementProfiles  UserMeasurementProfile[]
+  createdProducts          Product[]                 @relation("CreatedProducts")
+  updatedProducts          Product[]                 @relation("UpdatedProducts")
+  uploadedMedia            MediaAsset[]
+  orders                   Order[]
+  orderStatusHistory       OrderStatusHistory[]
+  processedRefunds         Refund[]                  @relation("ProcessedRefunds")
+  updatedSiteSettings      SiteSetting[]
+  createdBanners           Banner[]                  @relation("CreatedBanners")
+  updatedBanners           Banner[]                  @relation("UpdatedBanners")
+  createdCmsPages          CmsPage[]                 @relation("CreatedCmsPages")
+  updatedCmsPages          CmsPage[]                 @relation("UpdatedCmsPages")
+  createdFaqs              Faq[]                     @relation("CreatedFaqs")
+  updatedFaqs              Faq[]                     @relation("UpdatedFaqs")
+  testimonials             Testimonial[]
+  activityLogs             ActivityLog[]
+
+  @@index([roleId])
+  @@index([status])
+  @@map("users")
+}
+
+model AuthOtp {
+  id          String         @id @default(uuid()) @db.Uuid
+  phone       String
+  otpHash     String         @map("otp_hash")
+  purpose     AuthOtpPurpose
+  expiresAt   DateTime       @map("expires_at") @db.Timestamptz
+  verifiedAt  DateTime?      @map("verified_at") @db.Timestamptz
+  attempts    Int            @default(0)
+  maxAttempts Int            @default(5) @map("max_attempts")
+  consumedAt  DateTime?      @map("consumed_at") @db.Timestamptz
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([phone])
+  @@index([expiresAt])
+  @@index([createdAt])
+  @@map("auth_otps")
+}
+
+model Session {
+  id                String        @id @default(uuid()) @db.Uuid
+  userId            String        @map("user_id") @db.Uuid
+  sessionTokenHash  String        @unique @map("session_token_hash")
+  status            SessionStatus @default(active)
+  ipAddress         String?       @map("ip_address") @db.Inet
+  userAgent         String?       @map("user_agent")
+  expiresAt         DateTime      @map("expires_at") @db.Timestamptz
+  revokedAt         DateTime?     @map("revoked_at") @db.Timestamptz
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Address {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  label         String
+  recipientName String    @map("recipient_name")
+  phone         String
+  line1         String
+  line2         String?
+  landmark      String?
+  city          String
+  state         String
+  pincode       String
+  isDefault     Boolean   @default(false) @map("is_default")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz
+
+  user   User    @relation(fields: [userId], references: [id])
+  orders Order[]
+
+  @@index([userId])
+  @@index([isDefault])
+  @@map("addresses")
+}
+
+model Category {
+  id          String    @id @default(uuid()) @db.Uuid
+  parentId    String?   @map("parent_id") @db.Uuid
+  name        String
+  slug        String    @unique
+  description String?
+  sortOrder   Int       @default(0) @map("sort_order")
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+
+  parent               Category?             @relation("CategoryToCategory", fields: [parentId], references: [id])
+  children             Category[]            @relation("CategoryToCategory")
+  measurementTemplates MeasurementTemplate[]
+  products             Product[]
+
+  @@index([parentId])
+  @@index([isActive])
+  @@map("categories")
+}
+
+model MeasurementTemplate {
+  id          String    @id @default(uuid()) @db.Uuid
+  categoryId  String?   @map("category_id") @db.Uuid
+  name        String
+  slug        String    @unique
+  description String?
+  unit        MeasurementUnit @default(inch)
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+
+  category                Category?                  @relation(fields: [categoryId], references: [id])
+  fields                  MeasurementTemplateField[]
+  presets                 MeasurementPreset[]
+  userMeasurementProfiles UserMeasurementProfile[]
+  products                Product[]
+  orderItems              OrderItem[]
+
+  @@index([categoryId])
+  @@map("measurement_templates")
+}
+
+model MeasurementTemplateField {
+  id         String               @id @default(uuid()) @db.Uuid
+  templateId String               @map("template_id") @db.Uuid
+  fieldKey   String               @map("field_key")
+  fieldLabel String               @map("field_label")
+  fieldType  MeasurementFieldType @map("field_type")
+  unit       MeasurementUnit?
+  isRequired Boolean              @default(true) @map("is_required")
+  minValue   Decimal?             @map("min_value") @db.Decimal(10, 2)
+  maxValue   Decimal?             @map("max_value") @db.Decimal(10, 2)
+  optionsJson Json?               @map("options_json")
+  helpText   String?              @map("help_text")
+  sortOrder  Int                  @default(0) @map("sort_order")
+  isActive   Boolean              @default(true) @map("is_active")
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+
+  template MeasurementTemplate @relation(fields: [templateId], references: [id])
+
+  @@unique([templateId, fieldKey])
+  @@index([templateId])
+  @@map("measurement_template_fields")
+}
+
+model MeasurementPreset {
+  id         String   @id @default(uuid()) @db.Uuid
+  templateId String   @map("template_id") @db.Uuid
+  presetName String   @map("preset_name")
+  presetCode String   @map("preset_code")
+  valuesJson Json     @map("values_json")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  template MeasurementTemplate @relation(fields: [templateId], references: [id])
+
+  @@unique([templateId, presetCode])
+  @@index([templateId])
+  @@map("measurement_presets")
+}
+
+model UserMeasurementProfile {
+  id          String                   @id @default(uuid()) @db.Uuid
+  userId      String                   @map("user_id") @db.Uuid
+  templateId  String                   @map("template_id") @db.Uuid
+  profileName String                   @map("profile_name")
+  isDefault   Boolean                  @default(false) @map("is_default")
+  status      MeasurementProfileStatus @default(active)
+  notes       String?
+  createdAt   DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime                 @updatedAt @map("updated_at") @db.Timestamptz
+  archivedAt  DateTime?                @map("archived_at") @db.Timestamptz
+
+  user     User                @relation(fields: [userId], references: [id])
+  template MeasurementTemplate @relation(fields: [templateId], references: [id])
+  values   UserMeasurementProfileValue[]
+  orderItemMeasurementValues OrderItemMeasurementValue[]
+
+  @@index([userId])
+  @@index([templateId])
+  @@index([isDefault])
+  @@index([userId, templateId])
+  @@map("user_measurement_profiles")
+}
+
+model UserMeasurementProfileValue {
+  id          String          @id @default(uuid()) @db.Uuid
+  profileId   String          @map("profile_id") @db.Uuid
+  fieldKey    String          @map("field_key")
+  fieldLabel  String          @map("field_label")
+  valueText   String?         @map("value_text")
+  valueNumber Decimal?        @map("value_number") @db.Decimal(10, 2)
+  unit        MeasurementUnit?
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  profile UserMeasurementProfile @relation(fields: [profileId], references: [id])
+
+  @@unique([profileId, fieldKey])
+  @@index([profileId])
+  @@map("user_measurement_profile_values")
+}
+
+model Product {
+  id                String            @id @default(uuid()) @db.Uuid
+  categoryId        String?           @map("category_id") @db.Uuid
+  templateId        String?           @map("template_id") @db.Uuid
+  name              String
+  slug              String            @unique
+  shortDescription  String?           @map("short_description")
+  description       String?
+  status            ProductStatus     @default(draft)
+  pricingType       PricingType       @default(fixed) @map("pricing_type")
+  basePrice         Decimal?          @map("base_price") @db.Decimal(12, 2)
+  minPrice          Decimal?          @map("min_price") @db.Decimal(12, 2)
+  maxPrice          Decimal?          @map("max_price") @db.Decimal(12, 2)
+  deliveryRuleType  DeliveryRuleType  @default(fixed_days) @map("delivery_rule_type")
+  deliveryDaysMin   Int?              @map("delivery_days_min")
+  deliveryDaysMax   Int?              @map("delivery_days_max")
+  budgetMin         Decimal?          @map("budget_min") @db.Decimal(12, 2)
+  budgetMax         Decimal?          @map("budget_max") @db.Decimal(12, 2)
+  isFeatured        Boolean           @default(false) @map("is_featured")
+  sortOrder         Int               @default(0) @map("sort_order")
+  createdBy         String?           @map("created_by") @db.Uuid
+  updatedBy         String?           @map("updated_by") @db.Uuid
+  publishedAt       DateTime?         @map("published_at") @db.Timestamptz
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt         DateTime?         @map("deleted_at") @db.Timestamptz
+
+  category      Category?           @relation(fields: [categoryId], references: [id])
+  template      MeasurementTemplate? @relation(fields: [templateId], references: [id])
+  createdByUser User?               @relation("CreatedProducts", fields: [createdBy], references: [id])
+  updatedByUser User?               @relation("UpdatedProducts", fields: [updatedBy], references: [id])
+  variants      ProductVariant[]
+  images        ProductImage[]
+  orderItems    OrderItem[]
+
+  @@index([categoryId])
+  @@index([templateId])
+  @@index([status])
+  @@index([isFeatured])
+  @@map("products")
+}
+
+model ProductVariant {
+  id         String        @id @default(uuid()) @db.Uuid
+  productId  String        @map("product_id") @db.Uuid
+  name       String
+  sku        String?       @unique
+  colorName  String?       @map("color_name")
+  colorHex   String?       @map("color_hex")
+  extraPrice Decimal       @default(0) @map("extra_price") @db.Decimal(12, 2)
+  imageUrl   String?       @map("image_url")
+  status     VariantStatus @default(active)
+  sortOrder  Int           @default(0) @map("sort_order")
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  product    Product      @relation(fields: [productId], references: [id])
+  images     ProductImage[]
+  orderItems OrderItem[]
+
+  @@index([productId])
+  @@index([status])
+  @@index([productId, status])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id        String   @id @default(uuid()) @db.Uuid
+  productId String?  @map("product_id") @db.Uuid
+  variantId String?  @map("variant_id") @db.Uuid
+  url       String
+  altText   String?  @map("alt_text")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  product Product?        @relation(fields: [productId], references: [id])
+  variant ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@index([productId])
+  @@index([variantId])
+  @@map("product_images")
+}
+
+model MediaAsset {
+  id              String          @id @default(uuid()) @db.Uuid
+  entityType      MediaEntityType @map("entity_type")
+  entityId        String          @map("entity_id") @db.Uuid
+  fileName        String          @map("file_name")
+  mimeType        String          @map("mime_type")
+  fileSizeBytes   BigInt          @map("file_size_bytes")
+  storageProvider String          @map("storage_provider")
+  storageKey      String          @map("storage_key")
+  publicUrl       String          @map("public_url")
+  width           Int?
+  height          Int?
+  sortOrder       Int             @default(0) @map("sort_order")
+  uploadedBy      String?         @map("uploaded_by") @db.Uuid
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+
+  uploadedByUser               User?                      @relation(fields: [uploadedBy], references: [id])
+  orderServiceRequestPhotos    OrderServiceRequestPhoto[]
+  desktopBanners               Banner[]                   @relation("DesktopBanners")
+  mobileBanners                Banner[]                   @relation("MobileBanners")
+
+  @@index([entityType, entityId])
+  @@index([uploadedBy])
+  @@map("media_assets")
+}
+
+model Order {
+  id                       String             @id @default(uuid()) @db.Uuid
+  orderNumber              String             @unique @map("order_number")
+  userId                   String             @map("user_id") @db.Uuid
+  orderType                OrderType          @map("order_type")
+  status                   OrderStatus
+  paymentMethod            PaymentMethod      @map("payment_method")
+  paymentStatus            PaymentStatus      @default(pending) @map("payment_status")
+  fulfillmentChannel       FulfillmentChannel @default(store_handled) @map("fulfillment_channel")
+  addressId                String?            @map("address_id") @db.Uuid
+  customerNameSnapshot     String             @map("customer_name_snapshot")
+  customerPhoneSnapshot    String             @map("customer_phone_snapshot")
+  customerAddressSnapshot  Json?              @map("customer_address_snapshot")
+  subtotalAmount           Decimal            @default(0) @map("subtotal_amount") @db.Decimal(12, 2)
+  discountAmount           Decimal            @default(0) @map("discount_amount") @db.Decimal(12, 2)
+  shippingAmount           Decimal            @default(0) @map("shipping_amount") @db.Decimal(12, 2)
+  taxAmount                Decimal            @default(0) @map("tax_amount") @db.Decimal(12, 2)
+  totalAmount              Decimal            @default(0) @map("total_amount") @db.Decimal(12, 2)
+  currency                 String             @default("INR")
+  pickupScheduledAt        DateTime?          @map("pickup_scheduled_at") @db.Timestamptz
+  stitchingStartedAt       DateTime?          @map("stitching_started_at") @db.Timestamptz
+  outForDeliveryAt         DateTime?          @map("out_for_delivery_at") @db.Timestamptz
+  deliveredAt              DateTime?          @map("delivered_at") @db.Timestamptz
+  cancelledAt              DateTime?          @map("cancelled_at") @db.Timestamptz
+  cancellationReason       String?            @map("cancellation_reason")
+  ratingValue              Int?               @map("rating_value")
+  ratingComment            String?            @map("rating_comment")
+  refundRequestedAt        DateTime?          @map("refund_requested_at") @db.Timestamptz
+  refundWhatsappSentAt     DateTime?          @map("refund_whatsapp_sent_at") @db.Timestamptz
+  notes                    String?
+  createdAt                DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  user                 User                  @relation(fields: [userId], references: [id])
+  address              Address?              @relation(fields: [addressId], references: [id])
+  items                OrderItem[]
+  serviceRequest       OrderServiceRequest?
+  statusHistory        OrderStatusHistory[]
+  payments             Payment[]
+  refunds              Refund[]
+  stripeWebhookEvents  StripeWebhookEvent[]
+
+  @@index([userId])
+  @@index([orderType])
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([pickupScheduledAt])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([orderType, createdAt(sort: Desc)])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                      String    @id @default(uuid()) @db.Uuid
+  orderId                 String    @map("order_id") @db.Uuid
+  productId               String    @map("product_id") @db.Uuid
+  variantId               String?   @map("variant_id") @db.Uuid
+  templateId              String?   @map("template_id") @db.Uuid
+  quantity                Int       @default(1)
+  unitPrice               Decimal   @map("unit_price") @db.Decimal(12, 2)
+  lineTotal               Decimal   @map("line_total") @db.Decimal(12, 2)
+  selectedColorSnapshot   String?   @map("selected_color_snapshot")
+  selectedVariantSnapshot Json?     @map("selected_variant_snapshot")
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  order      Order               @relation(fields: [orderId], references: [id])
+  product    Product             @relation(fields: [productId], references: [id])
+  variant    ProductVariant?     @relation(fields: [variantId], references: [id])
+  template   MeasurementTemplate? @relation(fields: [templateId], references: [id])
+  measurementValues OrderItemMeasurementValue[]
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([variantId])
+  @@map("order_items")
+}
+
+model OrderItemMeasurementValue {
+  id              String           @id @default(uuid()) @db.Uuid
+  orderItemId     String           @map("order_item_id") @db.Uuid
+  fieldKey        String           @map("field_key")
+  fieldLabel      String           @map("field_label")
+  valueText       String?          @map("value_text")
+  valueNumber     Decimal?         @map("value_number") @db.Decimal(10, 2)
+  unit            MeasurementUnit?
+  sourceProfileId String?          @map("source_profile_id") @db.Uuid
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  orderItem      OrderItem               @relation(fields: [orderItemId], references: [id])
+  sourceProfile  UserMeasurementProfile? @relation(fields: [sourceProfileId], references: [id])
+
+  @@unique([orderItemId, fieldKey])
+  @@index([orderItemId])
+  @@map("order_item_measurement_values")
+}
+
+model OrderServiceRequest {
+  id                String    @id @default(uuid()) @db.Uuid
+  orderId           String    @unique @map("order_id") @db.Uuid
+  serviceType       OrderType @map("service_type")
+  itemType          String    @map("item_type")
+  issueType         String    @map("issue_type")
+  description       String
+  clientAccepted    Boolean   @default(false) @map("client_accepted")
+  clientQuoteAmount Decimal?  @map("client_quote_amount") @db.Decimal(12, 2)
+  clientQuoteNotes  String?   @map("client_quote_notes")
+  quoteSharedAt     DateTime? @map("quote_shared_at") @db.Timestamptz
+  quoteApprovedAt   DateTime? @map("quote_approved_at") @db.Timestamptz
+  whatsappThreadUrl String?   @map("whatsapp_thread_url")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  order  Order                      @relation(fields: [orderId], references: [id])
+  photos OrderServiceRequestPhoto[]
+
+  @@index([serviceType])
+  @@index([clientAccepted])
+  @@map("order_service_requests")
+}
+
+model OrderServiceRequestPhoto {
+  id               String   @id @default(uuid()) @db.Uuid
+  serviceRequestId String   @map("service_request_id") @db.Uuid
+  mediaAssetId     String   @map("media_asset_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  serviceRequest OrderServiceRequest @relation(fields: [serviceRequestId], references: [id])
+  mediaAsset     MediaAsset          @relation(fields: [mediaAssetId], references: [id])
+
+  @@index([serviceRequestId])
+  @@map("order_service_request_photos")
+}
+
+model OrderStatusHistory {
+  id             String      @id @default(uuid()) @db.Uuid
+  orderId        String      @map("order_id") @db.Uuid
+  previousStatus OrderStatus? @map("previous_status")
+  newStatus      OrderStatus @map("new_status")
+  changedBy      String?     @map("changed_by") @db.Uuid
+  changeReason   String?     @map("change_reason")
+  metadataJson   Json?       @map("metadata_json")
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  order          Order  @relation(fields: [orderId], references: [id])
+  changedByUser  User?  @relation(fields: [changedBy], references: [id])
+
+  @@index([orderId])
+  @@index([newStatus])
+  @@index([createdAt])
+  @@map("order_status_history")
+}
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  orderId           String        @map("order_id") @db.Uuid
+  method            PaymentMethod
+  provider          String
+  providerReference String?       @unique @map("provider_reference")
+  amount            Decimal       @db.Decimal(12, 2)
+  currency          String        @default("INR")
+  status            PaymentStatus
+  paidAt            DateTime?     @map("paid_at") @db.Timestamptz
+  rawResponseJson   Json?         @map("raw_response_json")
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  order                Order                 @relation(fields: [orderId], references: [id])
+  refunds              Refund[]
+  stripeWebhookEvents  StripeWebhookEvent[]
+
+  @@index([orderId])
+  @@index([status])
+  @@map("payments")
+}
+
+model Refund {
+  id             String       @id @default(uuid()) @db.Uuid
+  orderId        String       @map("order_id") @db.Uuid
+  paymentId      String?      @map("payment_id") @db.Uuid
+  amount         Decimal      @db.Decimal(12, 2)
+  status         RefundStatus
+  reason         String?
+  processedBy    String?      @map("processed_by") @db.Uuid
+  whatsappSentAt DateTime?    @map("whatsapp_sent_at") @db.Timestamptz
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  order            Order    @relation(fields: [orderId], references: [id])
+  payment          Payment? @relation(fields: [paymentId], references: [id])
+  processedByUser  User?    @relation("ProcessedRefunds", fields: [processedBy], references: [id])
+
+  @@index([orderId])
+  @@index([status])
+  @@map("refunds")
+}
+
+model SiteSetting {
+  id           String   @id @default(uuid()) @db.Uuid
+  settingKey   String   @unique @map("setting_key")
+  settingValue Json     @map("setting_value")
+  valueType    String   @map("value_type")
+  isPublic     Boolean  @default(false) @map("is_public")
+  updatedBy    String?  @map("updated_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  updatedByUser User? @relation(fields: [updatedBy], references: [id])
+
+  @@map("site_settings")
+}
+
+model Banner {
+  id                  String       @id @default(uuid()) @db.Uuid
+  title               String
+  subtitle            String?
+  ctaText             String?      @map("cta_text")
+  ctaUrl              String?      @map("cta_url")
+  desktopMediaAssetId String?      @map("desktop_media_asset_id") @db.Uuid
+  mobileMediaAssetId  String?      @map("mobile_media_asset_id") @db.Uuid
+  status              BannerStatus @default(active)
+  sortOrder           Int          @default(0) @map("sort_order")
+  startAt             DateTime?    @map("start_at") @db.Timestamptz
+  endAt               DateTime?    @map("end_at") @db.Timestamptz
+  createdBy           String?      @map("created_by") @db.Uuid
+  updatedBy           String?      @map("updated_by") @db.Uuid
+  createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  desktopMediaAsset MediaAsset? @relation("DesktopBanners", fields: [desktopMediaAssetId], references: [id])
+  mobileMediaAsset  MediaAsset? @relation("MobileBanners", fields: [mobileMediaAssetId], references: [id])
+  createdByUser     User?       @relation("CreatedBanners", fields: [createdBy], references: [id])
+  updatedByUser     User?       @relation("UpdatedBanners", fields: [updatedBy], references: [id])
+
+  @@index([status])
+  @@index([sortOrder])
+  @@map("banners")
+}
+
+model CmsPage {
+  id             String        @id @default(uuid()) @db.Uuid
+  slug           String        @unique
+  title          String
+  status         CmsPageStatus @default(draft)
+  seoTitle       String?       @map("seo_title")
+  seoDescription String?       @map("seo_description")
+  contentJson    Json          @map("content_json")
+  publishedAt    DateTime?     @map("published_at") @db.Timestamptz
+  createdBy      String?       @map("created_by") @db.Uuid
+  updatedBy      String?       @map("updated_by") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  createdByUser User?      @relation("CreatedCmsPages", fields: [createdBy], references: [id])
+  updatedByUser User?      @relation("UpdatedCmsPages", fields: [updatedBy], references: [id])
+  blocks        CmsBlock[]
+
+  @@index([status])
+  @@index([status, slug])
+  @@map("cms_pages")
+}
+
+model CmsBlock {
+  id          String   @id @default(uuid()) @db.Uuid
+  pageId      String?  @map("page_id") @db.Uuid
+  blockKey    String   @map("block_key")
+  blockType   String   @map("block_type")
+  contentJson Json     @map("content_json")
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  page CmsPage? @relation(fields: [pageId], references: [id])
+
+  @@unique([pageId, blockKey])
+  @@index([pageId])
+  @@map("cms_blocks")
+}
+
+model Faq {
+  id        String    @id @default(uuid()) @db.Uuid
+  question  String
+  answer    String
+  sortOrder Int       @default(0) @map("sort_order")
+  status    FaqStatus @default(active)
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedBy String?   @map("updated_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  createdByUser User? @relation("CreatedFaqs", fields: [createdBy], references: [id])
+  updatedByUser User? @relation("UpdatedFaqs", fields: [updatedBy], references: [id])
+
+  @@index([status])
+  @@map("faqs")
+}
+
+model Testimonial {
+  id           String            @id @default(uuid()) @db.Uuid
+  userId       String?           @map("user_id") @db.Uuid
+  customerName String            @map("customer_name")
+  rating       Int
+  comment      String
+  status       TestimonialStatus @default(active)
+  sortOrder    Int               @default(0) @map("sort_order")
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([status])
+  @@index([rating])
+  @@map("testimonials")
+}
+
+model ActivityLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  actorUserId  String?  @map("actor_user_id") @db.Uuid
+  action       String
+  entityType   String   @map("entity_type")
+  entityId     String?  @map("entity_id") @db.Uuid
+  metadataJson Json?    @map("metadata_json")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  actorUser User? @relation(fields: [actorUserId], references: [id])
+
+  @@index([actorUserId])
+  @@index([action])
+  @@index([entityType, entityId])
+  @@map("activity_logs")
+}
+
+model StripeWebhookEvent {
+  id               String    @id @default(uuid()) @db.Uuid
+  stripeEventId    String    @unique @map("stripe_event_id")
+  eventType        String    @map("event_type")
+  livemode         Boolean   @default(false)
+  relatedOrderId   String?   @map("related_order_id") @db.Uuid
+  relatedPaymentId String?   @map("related_payment_id") @db.Uuid
+  payloadJson      Json      @map("payload_json")
+  processingStatus String    @map("processing_status")
+  processedAt      DateTime? @map("processed_at") @db.Timestamptz
+  errorMessage     String?   @map("error_message")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  relatedOrder   Order?   @relation(fields: [relatedOrderId], references: [id])
+  relatedPayment Payment? @relation(fields: [relatedPaymentId], references: [id])
+
+  @@index([eventType])
+  @@index([processingStatus])
+  @@index([relatedOrderId])
+  @@index([relatedPaymentId])
+  @@map("stripe_webhook_events")
 }
