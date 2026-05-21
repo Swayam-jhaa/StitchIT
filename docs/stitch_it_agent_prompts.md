@@ -201,8 +201,6 @@ Tasks:
 
 Rules:
 - Do not add advanced filtering.
-- Do not add wishlist.
-- Do not add reviews.
 - Use server components when possible.
 
 Stop after completion and ask for approval.
