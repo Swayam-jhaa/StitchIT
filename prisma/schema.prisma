@@ -144,6 +144,7 @@ enum OrderStatus {
 enum PaymentMethod {
   stripe
   cod
+  razorpay
 
   @@map("payment_method")
 }
@@ -602,6 +603,7 @@ model Order {
   payments             Payment[]
   refunds              Refund[]
   stripeWebhookEvents  StripeWebhookEvent[]
+  razorpayWebhookEvents RazorpayWebhookEvent[]
 
   @@index([userId])
   @@index([orderType])
@@ -731,6 +733,7 @@ model Payment {
   order                Order                 @relation(fields: [orderId], references: [id])
   refunds              Refund[]
   stripeWebhookEvents  StripeWebhookEvent[]
+  razorpayWebhookEvents RazorpayWebhookEvent[]
 
   @@index([orderId])
   @@index([status])
@@ -916,4 +919,27 @@ model StripeWebhookEvent {
   @@index([relatedOrderId])
   @@index([relatedPaymentId])
   @@map("stripe_webhook_events")
+}
+
+model RazorpayWebhookEvent {
+  id               String    @id @default(uuid()) @db.Uuid
+  razorpayEventId  String    @unique @map("razorpay_event_id")
+  eventType        String    @map("event_type")
+  relatedOrderId   String?   @map("related_order_id") @db.Uuid
+  relatedPaymentId String?   @map("related_payment_id") @db.Uuid
+  payloadJson      Json      @map("payload_json")
+  processingStatus String    @map("processing_status")
+  processedAt      DateTime? @map("processed_at") @db.Timestamptz
+  errorMessage     String?   @map("error_message")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  relatedOrder   Order?   @relation(fields: [relatedOrderId], references: [id])
+  relatedPayment Payment? @relation(fields: [relatedPaymentId], references: [id])
+
+  @@index([eventType])
+  @@index([processingStatus])
+  @@index([relatedOrderId])
+  @@index([relatedPaymentId])
+  @@map("razorpay_webhook_events")
 }

@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { getProductBySlug } from "@/server/catalog.queries";
 import { PriceDisplay } from "@/components/catalog/PriceDisplay";
 import { SiteShell } from "@/components/layout/SiteShell";
 import { ProductInteractiveSection } from "./ProductInteractiveSection";
+import { SafeImage } from "@/components/ui/SafeImage";
 
 type ProductDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -98,20 +98,14 @@ export default async function ProductDetailPage({
             <div className="flex flex-col gap-4">
               {/* Main image — matches .garment-preview */}
               <div className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden border border-stitch-border bg-white">
-                {mainImage ? (
-                  <Image
-                    src={mainImage.url}
-                    alt={mainImage.altText || product.name}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    priority
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-stitch-cream to-stitch-gold-light text-7xl">
-                    👗
-                  </div>
-                )}
+                <SafeImage
+                  src={mainImage?.url}
+                  alt={mainImage?.altText || product.name}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  priority
+                />
 
                 {/* Featured badge */}
                 {product.isFeatured && (
@@ -129,7 +123,7 @@ export default async function ProductDetailPage({
                       key={img.id}
                       className="relative w-20 h-20 shrink-0 rounded-lg overflow-hidden border border-stitch-border bg-white cursor-pointer transition-all duration-200 hover:border-stitch-gold"
                     >
-                      <Image
+                      <SafeImage
                         src={img.url}
                         alt={img.altText || product.name}
                         fill

@@ -3,6 +3,7 @@ import { prisma } from "./db";
 import type {
   CreateReadyMadeOrderInput,
   ListOrdersQuery,
+  CreateServiceRequestInput,
 } from "@/lib/validations/api";
 import { AppError } from "@/lib/utils/error";
 import { OrderStatus, OrderType, PaymentStatus, Prisma } from "@/generated/prisma";
@@ -294,6 +295,15 @@ export async function getOrderDetail(orderId: string, userId?: string) {
       },
       statusHistory: { orderBy: { createdAt: "asc" } },
       payments: { orderBy: { createdAt: "desc" } },
+      serviceRequest: {
+        include: {
+          photos: {
+            include: {
+              mediaAsset: true,
+            },
+          },
+        },
+      },
     },
   });
 
@@ -321,5 +331,138 @@ export async function getOrderDetail(orderId: string, userId?: string) {
       ...p,
       amount: Number(p.amount),
     })),
+    serviceRequest: order.serviceRequest
+      ? {
+          ...order.serviceRequest,
+          clientQuoteAmount: order.serviceRequest.clientQuoteAmount
+            ? Number(order.serviceRequest.clientQuoteAmount)
+            : null,
+          photos: order.serviceRequest.photos.map((p) => ({
+            ...p,
+            mediaAsset: p.mediaAsset
+              ? {
+                  ...p.mediaAsset,
+                }
+              : null,
+          })),
+        }
+      : null,
   };
 }
+
+/**
+ * Create an alteration/repair service request order.
+ */
+export async function createServiceRequestOrder(
+  userId: string,
+  data: CreateServiceRequestInput,
+  userName: string,
+  userPhone: string | null
+) {
+  // Pre-validate: fetch address
+  const address = await prisma.address.findFirst({
+    where: { id: data.addressId, userId, deletedAt: null },
+  });
+  if (!address) {
+    throw new AppError("Address not found", "NOT_FOUND", 404);
+  }
+
+  // Pre-validate: verify that all photos exist and belong to the user
+  const photos = await prisma.mediaAsset.findMany({
+    where: {
+      id: { in: data.photos },
+      uploadedBy: userId,
+    },
+  });
+
+  if (photos.length !== data.photos.length) {
+    throw new AppError(
+      "One or more uploaded photos were not found or do not belong to you",
+      "VALIDATION_ERROR",
+      400
+    );
+  }
+
+  const orderNumber = await generateOrderNumber();
+
+  return prisma.$transaction(async (tx) => {
+    // Snapshot address
+    const addressSnapshot = {
+      label: address.label,
+      recipientName: address.recipientName,
+      phone: address.phone,
+      line1: address.line1,
+      line2: address.line2,
+      landmark: address.landmark,
+      city: address.city,
+      state: address.state,
+      pincode: address.pincode,
+    };
+
+    // Create the order
+    const order = await tx.order.create({
+      data: {
+        orderNumber,
+        userId,
+        orderType: data.serviceType, // alteration or repair
+        status: OrderStatus.quote_pending,
+        paymentMethod: data.paymentMethod,
+        paymentStatus: PaymentStatus.pending,
+        addressId: data.addressId,
+        customerNameSnapshot: userName,
+        customerPhoneSnapshot: userPhone || address.phone,
+        customerAddressSnapshot: addressSnapshot,
+        subtotalAmount: 0,
+        totalAmount: 0,
+        currency: "INR",
+      },
+    });
+
+    // Create the service request
+    const serviceRequest = await tx.orderServiceRequest.create({
+      data: {
+        orderId: order.id,
+        serviceType: data.serviceType,
+        itemType: data.itemType,
+        issueType: data.issueType,
+        description: data.description,
+      },
+    });
+
+    // Create the service request photos and update the MediaAsset entityId
+    for (const photoId of data.photos) {
+      await tx.orderServiceRequestPhoto.create({
+        data: {
+          serviceRequestId: serviceRequest.id,
+          mediaAssetId: photoId,
+        },
+      });
+
+      // Update MediaAsset entityId to link to this service request
+      await tx.mediaAsset.update({
+        where: { id: photoId },
+        data: {
+          entityId: serviceRequest.id,
+        },
+      });
+    }
+
+    // Create initial status history
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId: order.id,
+        previousStatus: null,
+        newStatus: OrderStatus.quote_pending,
+        changedBy: userId,
+      },
+    });
+
+    return {
+      id: order.id,
+      orderNumber: order.orderNumber,
+      serviceType: order.orderType,
+      status: order.status,
+    };
+  });
+}
+

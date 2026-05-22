@@ -3,7 +3,7 @@ import { successResponse, errorResponse } from "@/lib/utils/api";
 import { handleError } from "@/lib/utils/error";
 import { createReadyMadeOrderSchema } from "@/lib/validations/api";
 import { createReadyMadeOrder } from "@/server/order.queries";
-import { createCheckoutSession } from "@/server/stripe";
+import { createRazorpayOrder } from "@/server/razorpay";
 
 export const POST = withAuth(async (request, auth) => {
   try {
@@ -17,16 +17,27 @@ export const POST = withAuth(async (request, auth) => {
       auth.user.phone
     );
 
-    // If Stripe payment, create checkout session
-    if (order.paymentMethod === "stripe") {
-      const sessionUrl = await createCheckoutSession(
+    // If Razorpay payment, create order in Razorpay
+    if (order.paymentMethod === "razorpay") {
+      const rzpOrder = await createRazorpayOrder(
         order.id,
-        order.orderNumber,
         order.totalAmount,
-        "INR"
+        "INR",
+        order.orderNumber
       );
       return successResponse(
-        { ...order, stripeSessionUrl: sessionUrl },
+        {
+          ...order,
+          razorpayOrderId: rzpOrder.razorpayOrderId,
+          amount: rzpOrder.amount,
+          currency: rzpOrder.currency,
+          keyId: rzpOrder.keyId,
+          customerDetails: {
+            name: auth.user.fullName,
+            phone: auth.user.phone || "",
+            email: auth.user.email || "",
+          },
+        },
         201
       );
     }

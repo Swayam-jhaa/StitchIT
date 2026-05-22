@@ -1,6 +1,6 @@
 import Link from "next/link";
-import Image from "next/image";
 import { PriceDisplay } from "./PriceDisplay";
+import { SafeImage } from "@/components/ui/SafeImage";
 
 type ProductCardProps = {
   id: string;
@@ -52,19 +52,13 @@ export function ProductCard({
     >
       {/* Image / Placeholder — matches .garment-preview */}
       <div className="relative w-full h-52 overflow-hidden">
-        {firstImageUrl ? (
-          <Image
-            src={firstImageUrl}
-            alt={firstImageAlt || name}
-            fill
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-stitch-cream to-stitch-gold-light text-5xl">
-            ✂️
-          </div>
-        )}
+        <SafeImage
+          src={firstImageUrl}
+          alt={firstImageAlt || name}
+          fill
+          className="object-cover transition-transform duration-500 group-hover:scale-105"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+        />
 
         {/* Featured badge */}
         {isFeatured && (

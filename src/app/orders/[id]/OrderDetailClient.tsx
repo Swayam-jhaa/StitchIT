@@ -43,6 +43,30 @@ interface PaymentEntry {
   paidAt: string | null;
 }
 
+interface ServiceRequestPhoto {
+  id: string;
+  mediaAsset: {
+    id: string;
+    publicUrl: string;
+    mimeType: string;
+  } | null;
+}
+
+interface OrderServiceRequestDetail {
+  id: string;
+  serviceType: string;
+  itemType: string;
+  issueType: string;
+  description: string;
+  clientAccepted: boolean;
+  clientQuoteAmount: number | null;
+  clientQuoteNotes: string | null;
+  quoteSharedAt: string | null;
+  quoteApprovedAt: string | null;
+  whatsappThreadUrl: string | null;
+  photos: ServiceRequestPhoto[];
+}
+
 interface OrderDetail {
   id: string;
   orderNumber: string;
@@ -68,6 +92,7 @@ interface OrderDetail {
   items: OrderItemDetail[];
   statusHistory: StatusHistoryEntry[];
   payments: PaymentEntry[];
+  serviceRequest: OrderServiceRequestDetail | null;
 }
 
 const statusLabels: Record<string, string> = {
@@ -79,7 +104,28 @@ const statusLabels: Record<string, string> = {
   out_for_delivery: "Out for Delivery",
   delivered: "Delivered",
   cancelled: "Cancelled",
+  pickup_scheduled: "Pickup Scheduled",
+  under_stitching: "Under Stitching",
+  refund_requested: "Refund Requested",
+  quote_pending: "Quote Pending",
+  quote_shared: "Quote Shared",
+  quote_approved: "Quote Approved",
+  quote_rejected: "Quote Rejected",
 };
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window !== "undefined" && (window as any).Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 export function OrderDetailClient() {
   const params = useParams();
@@ -87,6 +133,8 @@ export function OrderDetailClient() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [paymentMethod, setPaymentMethod] = useState<"cod" | "razorpay">("razorpay");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -116,6 +164,180 @@ export function OrderDetailClient() {
       toast.error("Failed to load order");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleApproveQuote() {
+    if (!order) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/v1/orders/${order.id}/approve-quote`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ paymentMethod }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        if (paymentMethod === "razorpay") {
+          const scriptLoaded = await loadRazorpayScript();
+          if (!scriptLoaded) {
+            toast.error("Failed to load Razorpay SDK. Please check your connection.");
+            setSubmitting(false);
+            return;
+          }
+
+          const options = {
+            key: data.data.keyId,
+            amount: data.data.amount,
+            currency: data.data.currency,
+            name: "StitchIT",
+            description: `Quote Approval for Order ${data.data.orderNumber}`,
+            order_id: data.data.razorpayOrderId,
+            handler: async function (response: any) {
+              setSubmitting(true);
+              try {
+                const verifyRes = await fetch("/api/v1/payments/razorpay/verify", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  credentials: "include",
+                  body: JSON.stringify({
+                    orderId: order.id,
+                    razorpayOrderId: response.razorpay_order_id,
+                    razorpayPaymentId: response.razorpay_payment_id,
+                    razorpaySignature: response.razorpay_signature,
+                  }),
+                });
+
+                const verifyData = await verifyRes.json();
+
+                if (verifyRes.ok && verifyData.success) {
+                  toast.success("Quote approved and payment completed!");
+                  fetchOrder();
+                } else {
+                  toast.error(verifyData.error?.message || "Payment verification failed.");
+                }
+              } catch {
+                toast.error("Error verifying payment signature.");
+              } finally {
+                setSubmitting(false);
+              }
+            },
+            prefill: {
+              name: data.data.customerDetails?.name || "",
+              email: data.data.customerDetails?.email || "",
+              contact: data.data.customerDetails?.phone || "",
+            },
+            theme: {
+              color: "#D4AF37",
+            },
+            modal: {
+              ondismiss: function () {
+                toast.info("Payment cancelled. You can approve and pay later.");
+                fetchOrder();
+              },
+            },
+          };
+
+          const rzp = new (window as any).Razorpay(options);
+          rzp.open();
+        } else {
+          toast.success("Quote approved! Payment will be collected on delivery.");
+          fetchOrder();
+        }
+      } else {
+        toast.error(data.error?.message || "Failed to approve quote.");
+      }
+    } catch {
+      toast.error("Failed to approve quote.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handlePayOnline() {
+    if (!order) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/v1/payments/razorpay/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ orderId: order.id }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        const scriptLoaded = await loadRazorpayScript();
+        if (!scriptLoaded) {
+          toast.error("Failed to load Razorpay SDK. Please check your connection.");
+          setSubmitting(false);
+          return;
+        }
+
+        const options = {
+          key: data.data.keyId,
+          amount: data.data.amount,
+          currency: data.data.currency,
+          name: "StitchIT",
+          description: `Payment for Order ${data.data.orderNumber}`,
+          order_id: data.data.razorpayOrderId,
+          handler: async function (response: any) {
+            setSubmitting(true);
+            try {
+              const verifyRes = await fetch("/api/v1/payments/razorpay/verify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({
+                  orderId: order.id,
+                  razorpayOrderId: response.razorpay_order_id,
+                  razorpayPaymentId: response.razorpay_payment_id,
+                  razorpaySignature: response.razorpay_signature,
+                }),
+              });
+
+              const verifyData = await verifyRes.json();
+
+              if (verifyRes.ok && verifyData.success) {
+                toast.success("Payment successful!");
+                fetchOrder();
+              } else {
+                toast.error(verifyData.error?.message || "Payment verification failed.");
+              }
+            } catch {
+              toast.error("Error verifying signature.");
+            } finally {
+              setSubmitting(false);
+            }
+          },
+          prefill: {
+            name: data.data.customerDetails?.name || "",
+            email: data.data.customerDetails?.email || "",
+            contact: data.data.customerDetails?.phone || "",
+          },
+          theme: {
+            color: "#D4AF37",
+          },
+          modal: {
+            ondismiss: function () {
+              toast.info("Payment cancelled.");
+            },
+          },
+        };
+
+        const rzp = new (window as any).Razorpay(options);
+        rzp.open();
+      } else {
+        toast.error(data.error?.message || "Failed to initialize payment.");
+      }
+    } catch {
+      toast.error("Failed to initialize payment.");
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -175,6 +397,160 @@ export function OrderDetailClient() {
           </div>
         </div>
 
+        {/* Quote pending info block */}
+        {order.status === "quote_pending" && order.serviceRequest && (
+          <div className="bg-stitch-cream/35 border border-stitch-border rounded-[20px] p-6 md:p-8 mb-8">
+            <div className="flex items-start gap-4">
+              <div className="w-10 h-10 rounded-full bg-stitch-gold/10 text-stitch-gold-dark flex items-center justify-center shrink-0 text-lg">
+                ⏳
+              </div>
+              <div>
+                <h3 className="font-heading text-lg font-medium text-stitch-ink mb-1">
+                  Awaiting Quote from Tailor
+                </h3>
+                <p className="text-sm text-stitch-muted mb-3">
+                  Our tailors are currently reviewing your description and uploaded photos to prepare an accurate cost estimate. We will notify you once the quote is shared.
+                </p>
+                {order.serviceRequest.description && (
+                  <div className="p-3.5 bg-white border border-stitch-border/80 rounded-xl text-xs text-stitch-muted max-w-xl">
+                    <p className="font-medium text-stitch-ink mb-1">Your Request Notes:</p>
+                    <p className="leading-relaxed">&ldquo;{order.serviceRequest.description}&rdquo;</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Quote shared card */}
+        {order.status === "quote_shared" && order.serviceRequest && (
+          <div className="bg-gradient-to-br from-white to-stitch-cream/10 border-2 border-stitch-gold/30 rounded-[20px] p-6 md:p-8 mb-8 shadow-sm">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="flex-1">
+                <div className="inline-flex items-center gap-1.5 bg-stitch-gold/10 text-stitch-gold-dark text-xs font-semibold px-3 py-1 rounded-full mb-3">
+                  ✨ Quote Shared
+                </div>
+                <h2 className="font-heading text-xl font-medium text-stitch-ink mb-2">
+                  Tailor Quote Details
+                </h2>
+                <div className="space-y-1.5 text-sm text-stitch-muted mb-4">
+                  <p>
+                    <strong>Estimated Cost:</strong>{" "}
+                    <span className="text-stitch-ink font-semibold text-base">
+                      ₹{order.serviceRequest.clientQuoteAmount?.toLocaleString("en-IN")}
+                    </span>
+                  </p>
+                  {order.serviceRequest.clientQuoteNotes && (
+                    <p className="italic">
+                      &ldquo;{order.serviceRequest.clientQuoteNotes}&rdquo;
+                    </p>
+                  )}
+                </div>
+
+                {/* Payment Selection */}
+                <div className="space-y-3 mb-6">
+                  <p className="text-xs font-medium text-stitch-muted uppercase tracking-wider">
+                    Select Payment Method
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label
+                      className={`flex items-center gap-3 border rounded-xl p-3 cursor-pointer transition-all ${
+                        paymentMethod === "razorpay"
+                          ? "border-stitch-gold bg-stitch-gold/5"
+                          : "border-stitch-border bg-white hover:bg-stitch-cream/5"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="quotePaymentMethod"
+                        value="razorpay"
+                        checked={paymentMethod === "razorpay"}
+                        onChange={() => setPaymentMethod("razorpay")}
+                        className="accent-stitch-gold"
+                      />
+                      <div>
+                        <div className="text-sm font-medium text-stitch-ink">
+                          💳 Pay Online
+                        </div>
+                        <div className="text-xs text-stitch-muted">
+                          Razorpay (UPI, Cards, NetBanking)
+                        </div>
+                      </div>
+                    </label>
+                    <label
+                      className={`flex items-center gap-3 border rounded-xl p-3 cursor-pointer transition-all ${
+                        paymentMethod === "cod"
+                          ? "border-stitch-gold bg-stitch-gold/5"
+                          : "border-stitch-border bg-white hover:bg-stitch-cream/5"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="quotePaymentMethod"
+                        value="cod"
+                        checked={paymentMethod === "cod"}
+                        onChange={() => setPaymentMethod("cod")}
+                        className="accent-stitch-gold"
+                      />
+                      <div>
+                        <div className="text-sm font-medium text-stitch-ink">
+                          💵 Cash on Delivery
+                        </div>
+                        <div className="text-xs text-stitch-muted">
+                          Pay when service is completed
+                        </div>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="flex flex-col sm:flex-row md:flex-col gap-3 shrink-0">
+                <button
+                  onClick={handleApproveQuote}
+                  disabled={submitting}
+                  className="bg-stitch-gold hover:bg-stitch-gold-dark text-white text-sm font-medium px-8 py-3 rounded-full shadow transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shrink-0 text-center"
+                >
+                  {submitting
+                    ? "Processing..."
+                    : paymentMethod === "razorpay"
+                      ? "Approve & Pay"
+                      : "Approve Quote"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Payment Pending Banner */}
+        {order.status !== "quote_shared" &&
+          order.status !== "cancelled" &&
+          order.paymentStatus === "pending" &&
+          order.paymentMethod === "razorpay" && (
+            <div className="bg-amber-50 border border-amber-200 rounded-[20px] p-6 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 text-lg">
+                  💳
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-sm font-semibold text-amber-900">
+                    Payment is Pending
+                  </h3>
+                  <p className="text-xs text-amber-700 mt-0.5">
+                    Your payment for this order was not completed. Please click Pay Online to complete it now.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={handlePayOnline}
+                disabled={submitting}
+                className="bg-stitch-gold hover:bg-stitch-gold-dark text-white text-xs font-semibold px-6 py-2.5 rounded-full shadow transition-all duration-200 disabled:opacity-50 shrink-0"
+              >
+                {submitting ? "Processing..." : "Pay Online Now"}
+              </button>
+            </div>
+          )}
+
         {/* Status timeline */}
         <div className="bg-white border border-stitch-border rounded-[20px] p-6 md:p-8 mb-8">
           <h2 className="font-heading text-lg font-medium mb-6">
@@ -214,66 +590,169 @@ export function OrderDetailClient() {
           </div>
         </div>
 
-        {/* Order items */}
+        {/* Order items or Service Request Details */}
         <div className="bg-white border border-stitch-border rounded-[20px] p-6 md:p-8 mb-8">
-          <h2 className="font-heading text-lg font-medium mb-6">
-            Items ({order.items.length})
-          </h2>
-          <div className="space-y-5">
-            {order.items.map((item) => (
-              <div
-                key={item.id}
-                className="pb-5 border-b border-stitch-border last:border-0 last:pb-0"
-              >
-                <div className="flex gap-4">
-                  <div className="w-16 h-16 bg-stitch-cream rounded-xl flex items-center justify-center text-2xl shrink-0">
-                    👗
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <Link
-                          href={`/products/${item.product.slug}`}
-                          className="text-sm font-medium hover:text-stitch-gold-dark transition-colors"
-                        >
-                          {item.product.name}
-                        </Link>
-                        {item.variant && (
-                          <div className="text-xs text-stitch-muted mt-0.5">
-                            {item.variant.name}
-                            {item.variant.colorName
-                              ? ` · ${item.variant.colorName}`
-                              : ""}
+          {order.orderType === "ready_made" ? (
+            <>
+              <h2 className="font-heading text-lg font-medium mb-6">
+                Items ({order.items.length})
+              </h2>
+              <div className="space-y-5">
+                {order.items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="pb-5 border-b border-stitch-border last:border-0 last:pb-0"
+                  >
+                    <div className="flex gap-4">
+                      <div className="w-16 h-16 bg-stitch-cream rounded-xl flex items-center justify-center text-2xl shrink-0">
+                        👗
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <Link
+                              href={`/products/${item.product.slug}`}
+                              className="text-sm font-medium hover:text-stitch-gold-dark transition-colors"
+                            >
+                              {item.product.name}
+                            </Link>
+                            {item.variant && (
+                              <div className="text-xs text-stitch-muted mt-0.5">
+                                {item.variant.name}
+                                {item.variant.colorName
+                                  ? ` · ${item.variant.colorName}`
+                                  : ""}
+                              </div>
+                            )}
+                          </div>
+                          <span className="text-sm font-semibold">
+                            ₹{item.lineTotal.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <div className="text-xs text-stitch-muted mt-1">
+                          ₹{item.unitPrice.toLocaleString("en-IN")} × {item.quantity}
+                        </div>
+
+                        {/* Measurements */}
+                        {item.measurementValues.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {item.measurementValues.map((v) => (
+                              <span
+                                key={v.fieldKey}
+                                className="inline-flex items-center bg-stitch-cream border border-stitch-border rounded-full px-2.5 py-1 text-[11px] text-stitch-ink2"
+                              >
+                                {v.fieldLabel}: {v.valueNumber ?? v.valueText}
+                                {v.unit ? ` ${v.unit}` : ""}
+                              </span>
+                            ))}
                           </div>
                         )}
                       </div>
-                      <span className="text-sm font-semibold">
-                        ₹{item.lineTotal.toLocaleString("en-IN")}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="font-heading text-lg font-medium mb-6">
+                Service Request Details
+              </h2>
+              {order.serviceRequest ? (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-6 border-b border-stitch-border">
+                    <div>
+                      <span className="block text-xs text-stitch-muted uppercase tracking-wider mb-1">
+                        Service Type
+                      </span>
+                      <span className="text-sm font-medium capitalize text-stitch-ink">
+                        {order.serviceRequest.serviceType}
                       </span>
                     </div>
-                    <div className="text-xs text-stitch-muted mt-1">
-                      ₹{item.unitPrice.toLocaleString("en-IN")} × {item.quantity}
+                    <div>
+                      <span className="block text-xs text-stitch-muted uppercase tracking-wider mb-1">
+                        Item Type
+                      </span>
+                      <span className="text-sm font-medium capitalize text-stitch-ink">
+                        {order.serviceRequest.itemType}
+                      </span>
                     </div>
+                    <div>
+                      <span className="block text-xs text-stitch-muted uppercase tracking-wider mb-1">
+                        Issue / Alteration
+                      </span>
+                      <span className="text-sm font-medium capitalize text-stitch-ink">
+                        {order.serviceRequest.issueType}
+                      </span>
+                    </div>
+                  </div>
 
-                    {/* Measurements */}
-                    {item.measurementValues.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {item.measurementValues.map((v) => (
-                          <span
-                            key={v.fieldKey}
-                            className="inline-flex items-center bg-stitch-cream border border-stitch-border rounded-full px-2.5 py-1 text-[11px] text-stitch-ink2"
+                  <div>
+                    <span className="block text-xs text-stitch-muted uppercase tracking-wider mb-2">
+                      Description & Instructions
+                    </span>
+                    <p className="text-sm text-stitch-ink bg-stitch-cream/20 border border-stitch-border/60 rounded-xl p-4 leading-relaxed whitespace-pre-wrap">
+                      {order.serviceRequest.description}
+                    </p>
+                  </div>
+
+                  {order.serviceRequest.photos && order.serviceRequest.photos.length > 0 && (
+                    <div>
+                      <span className="block text-xs text-stitch-muted uppercase tracking-wider mb-3">
+                        Uploaded Photos ({order.serviceRequest.photos.length})
+                      </span>
+                      <div className="flex flex-wrap gap-4">
+                        {order.serviceRequest.photos.map((p) => (
+                          <a
+                            key={p.id}
+                            href={p.mediaAsset?.publicUrl || "#"}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="group block relative w-24 h-24 bg-stitch-cream border border-stitch-border rounded-xl overflow-hidden shadow-sm hover:border-stitch-gold transition-colors shrink-0"
                           >
-                            {v.fieldLabel}: {v.valueNumber ?? v.valueText}
-                            {v.unit ? ` ${v.unit}` : ""}
-                          </span>
+                            {p.mediaAsset?.publicUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={p.mediaAsset.publicUrl}
+                                alt="Service Request Upload"
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                              />
+                            ) : (
+                              <span className="absolute inset-0 flex items-center justify-center text-xs text-stitch-muted">
+                                No Image
+                              </span>
+                            )}
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                              <span className="text-[10px] text-white font-medium px-2 py-1 bg-black/60 rounded">
+                                View
+                              </span>
+                            </div>
+                          </a>
                         ))}
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
+
+                  {order.serviceRequest.whatsappThreadUrl && (
+                    <div className="pt-4">
+                      <a
+                        href={order.serviceRequest.whatsappThreadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#20BA56] text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow transition-all duration-200"
+                      >
+                        💬 Chat with Tailor on WhatsApp
+                      </a>
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))}
-          </div>
+              ) : (
+                <p className="text-sm text-stitch-muted">
+                  No service request details found.
+                </p>
+              )}
+            </>
+          )}
         </div>
 
         {/* Delivery address */}

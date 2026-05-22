@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import { logger } from "./logger";
 
 /**
@@ -19,6 +20,20 @@ export class AppError extends Error {
  * Normalizes any caught error into a structured error object and logs it.
  */
 export function handleError(error: unknown) {
+  if (error instanceof ZodError) {
+    const details = error.issues.map((issue) => ({
+      path: issue.path.join("."),
+      message: issue.message,
+    }));
+    logger.warn(`Zod ValidationError: ${error.message}`, { details });
+    return {
+      message: "Validation failed",
+      code: "VALIDATION_ERROR",
+      status: 400,
+      details,
+    };
+  }
+
   if (error instanceof AppError) {
     logger.warn(`AppError [${error.code}]: ${error.message}`, {
       code: error.code,

@@ -33,7 +33,22 @@ interface Address {
   isDefault: boolean;
 }
 
-type PaymentMethodType = "cod" | "stripe";
+type PaymentMethodType = "cod" | "razorpay";
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window !== "undefined" && (window as any).Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 
 export function CheckoutClient() {
   const router = useRouter();
@@ -145,15 +160,79 @@ export function CheckoutClient() {
       const data = await res.json();
 
       if (res.ok && data.success) {
-        // Clear cart
-        localStorage.removeItem("stitchit_cart");
-        setCart([]);
+        if (paymentMethod === "razorpay") {
+          const scriptLoaded = await loadRazorpayScript();
+          if (!scriptLoaded) {
+            toast.error("Failed to load Razorpay SDK. Please check your connection.");
+            setSubmitting(false);
+            return;
+          }
 
-        if (paymentMethod === "stripe" && data.data.stripeSessionUrl) {
-          // Redirect to Stripe Checkout
-          window.location.href = data.data.stripeSessionUrl;
+          const options = {
+            key: data.data.keyId,
+            amount: data.data.amount,
+            currency: data.data.currency,
+            name: "StitchIT",
+            description: `Order ${data.data.orderNumber}`,
+            order_id: data.data.razorpayOrderId,
+            handler: async function (response: any) {
+              setSubmitting(true);
+              try {
+                const verifyRes = await fetch("/api/v1/payments/razorpay/verify", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  credentials: "include",
+                  body: JSON.stringify({
+                    orderId: data.data.id,
+                    razorpayOrderId: response.razorpay_order_id,
+                    razorpayPaymentId: response.razorpay_payment_id,
+                    razorpaySignature: response.razorpay_signature,
+                  }),
+                });
+
+                const verifyData = await verifyRes.json();
+
+                if (verifyRes.ok && verifyData.success) {
+                  // Clear cart only on successful payment
+                  localStorage.removeItem("stitchit_cart");
+                  setCart([]);
+                  toast.success("Payment successful!");
+                  router.push(
+                    `/checkout/success?orderId=${data.data.id}&orderNumber=${data.data.orderNumber}`
+                  );
+                } else {
+                  toast.error(verifyData.error?.message || "Payment verification failed.");
+                  router.push(`/orders/${data.data.id}`);
+                }
+              } catch {
+                toast.error("Error verifying signature. Please contact support.");
+                router.push(`/orders/${data.data.id}`);
+              } finally {
+                setSubmitting(false);
+              }
+            },
+            prefill: {
+              name: data.data.customerDetails?.name || "",
+              email: data.data.customerDetails?.email || "",
+              contact: data.data.customerDetails?.phone || "",
+            },
+            theme: {
+              color: "#D4AF37",
+            },
+            modal: {
+              ondismiss: function () {
+                toast.info("Payment cancelled. You can complete it from your Orders page.");
+                router.push(`/orders/${data.data.id}`);
+              },
+            },
+          };
+
+          const rzp = new (window as any).Razorpay(options);
+          rzp.open();
         } else {
-          // COD — go to success page
+          // COD — clear cart and go to success page
+          localStorage.removeItem("stitchit_cart");
+          setCart([]);
           router.push(
             `/checkout/success?orderId=${data.data.id}&orderNumber=${data.data.orderNumber}`
           );
@@ -329,7 +408,7 @@ export function CheckoutClient() {
 
                 <label
                   className={`flex items-center gap-4 p-4 border rounded-xl cursor-pointer transition-all ${
-                    paymentMethod === "stripe"
+                    paymentMethod === "razorpay"
                       ? "border-stitch-gold bg-stitch-cream/50"
                       : "border-stitch-border hover:border-stitch-gold/50"
                   }`}
@@ -337,17 +416,17 @@ export function CheckoutClient() {
                   <input
                     type="radio"
                     name="payment"
-                    value="stripe"
-                    checked={paymentMethod === "stripe"}
-                    onChange={() => setPaymentMethod("stripe")}
+                    value="razorpay"
+                    checked={paymentMethod === "razorpay"}
+                    onChange={() => setPaymentMethod("razorpay")}
                     className="text-stitch-gold focus:ring-stitch-gold/30"
                   />
                   <div className="flex-1">
                     <span className="text-sm font-medium">
-                      💳 Pay Online (Stripe)
+                      💳 Pay Online (Razorpay)
                     </span>
                     <p className="text-xs text-stitch-muted mt-0.5">
-                      Secure payment via credit/debit card
+                      Pay securely via cards, UPI, netbanking or wallets
                     </p>
                   </div>
                 </label>
@@ -437,10 +516,10 @@ export function CheckoutClient() {
                         <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                         Placing Order...
                       </span>
-                    ) : paymentMethod === "stripe" ? (
+                    ) : paymentMethod === "razorpay" ? (
                       "Pay ₹" +
                       subtotal.toLocaleString("en-IN") +
-                      " with Stripe"
+                      " with Razorpay"
                     ) : (
                       "Place Order — Cash on Delivery"
                     )}

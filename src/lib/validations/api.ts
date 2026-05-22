@@ -333,6 +333,26 @@ export const createCategorySchema = z.object({
 
 export const updateCategorySchema = createCategorySchema.partial();
 
+export const flexibleImageUrlSchema = z.string().refine(
+  (val) => {
+    // Prevent malicious protocols (XSS)
+    if (/^\s*javascript:/i.test(val)) return false;
+
+    try {
+      const url = new URL(val);
+      // Strictly allow only http and https protocols for absolute URLs
+      return url.protocol === "http:" || url.protocol === "https:";
+    } catch (_) {
+      const isRelative = /^\.?\.?\//.test(val);
+      const endsWithImageExt = /\.(jpeg|jpg|png|webp|svg|gif|bmp|tiff)$/i.test(val);
+      return isRelative || endsWithImageExt;
+    }
+  },
+  {
+    message: "Invalid image URL or file path (must start with http://, https://, or '/' and end with/be a valid format)",
+  }
+);
+
 export const createProductSchema = z.object({
   name: z.string().min(1, "Name is required"),
   slug: z
@@ -358,7 +378,7 @@ export const createProductSchema = z.object({
   images: z
     .array(
       z.object({
-        url: z.string().url("Invalid image URL"),
+        url: flexibleImageUrlSchema,
         altText: z.string().optional().nullable(),
         sortOrder: z.number().int().optional().default(0),
       })
@@ -378,7 +398,7 @@ export const createVariantSchema = z.object({
     .optional()
     .nullable(),
   extraPrice: z.number().default(0),
-  imageUrl: z.string().url("Invalid image URL").optional().nullable(),
+  imageUrl: flexibleImageUrlSchema.optional().nullable(),
   status: z.nativeEnum(VariantStatus).default(VariantStatus.active),
   sortOrder: z.number().int().optional().default(0),
 });
