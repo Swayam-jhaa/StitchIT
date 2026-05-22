@@ -5,6 +5,7 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { CategoryFilter } from "@/components/catalog/CategoryFilter";
 import { EmptyState } from "@/components/catalog/EmptyState";
 import { SiteShell } from "@/components/layout/SiteShell";
+import { AnimatedContainer } from "@/components/ui/AnimatedContainer";
 import Link from "next/link";
 
 export const metadata: Metadata = {
@@ -39,7 +40,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   return (
     <SiteShell>
       {/* Page header — matches reference .section pattern */}
-      <div className="px-8 md:px-16 pt-16 pb-8 max-w-[1400px] mx-auto">
+      <AnimatedContainer type="stagger-fade-up" className="px-8 md:px-16 pt-16 pb-8 max-w-[1400px] mx-auto">
         <div className="text-[11px] font-semibold text-stitch-gold-dark uppercase tracking-[2px] mb-4">
           Our Collection
         </div>
@@ -50,10 +51,10 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           Browse our curated selection of premium garments. Each piece is crafted
           to your exact measurements by expert tailors.
         </p>
-      </div>
+      </AnimatedContainer>
 
       {/* Category filter */}
-      <div className="px-8 md:px-16 pb-8 max-w-[1400px] mx-auto">
+      <AnimatedContainer type="fade-in" delay={250} className="px-8 md:px-16 pb-8 max-w-[1400px] mx-auto">
         <Suspense
           fallback={
             <div className="flex gap-2.5">
@@ -68,17 +69,21 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
         >
           <CategoryFilter categories={categories} />
         </Suspense>
-      </div>
+      </AnimatedContainer>
 
       {/* Product grid */}
       <div className="px-8 md:px-16 pb-16 max-w-[1400px] mx-auto">
         {products.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <AnimatedContainer
+              type="stagger-fade-up"
+              staggerDelay={80}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+            >
               {products.map((product) => (
                 <ProductCard key={product.id} {...product} />
               ))}
-            </div>
+            </AnimatedContainer>
 
             {/* Pagination */}
             {pagination.totalPages > 1 && (

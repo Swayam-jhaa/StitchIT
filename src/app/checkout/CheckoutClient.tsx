@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { SiteShell } from "@/components/layout/SiteShell";
 import { AddressForm } from "@/components/checkout/AddressForm";
+import { AnimatedContainer } from "@/components/ui/AnimatedContainer";
+import { animate } from "animejs";
 import { toast } from "sonner";
 
 interface CartItem {
@@ -62,6 +64,27 @@ export function CheckoutClient() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showAddressForm, setShowAddressForm] = useState(false);
+
+  const handlePaymentMethodChange = (method: PaymentMethodType) => {
+    setPaymentMethod(method);
+    animate(`.payment-option-${method}`, {
+      scale: [0.97, 1.02, 1],
+      duration: 400,
+      easing: "easeOutBack",
+    });
+  };
+
+  const handleAddressChange = (id: string) => {
+    setSelectedAddress(id);
+    // Use a small timeout to let the DOM classes update before animation runs
+    setTimeout(() => {
+      animate(`.address-option-${id}`, {
+        scale: [0.98, 1.01, 1],
+        duration: 350,
+        easing: "easeOutBack",
+      });
+    }, 10);
+  };
 
   // Detect if returning from cancelled Stripe checkout
   const cancelled = searchParams.get("cancelled");
@@ -267,18 +290,18 @@ export function CheckoutClient() {
     <SiteShell>
       <div className="px-6 md:px-16 pt-12 pb-20 max-w-[1200px] mx-auto">
         {/* Header */}
-        <div className="mb-10">
+        <AnimatedContainer type="fade-up" delay={50} triggerOnScroll={false} className="mb-10">
           <div className="text-[11px] font-semibold text-stitch-gold-dark uppercase tracking-[2px] mb-4">
             Checkout
           </div>
           <h1 className="font-heading text-4xl md:text-5xl font-light tracking-tight">
             Complete Your Order
           </h1>
-        </div>
+        </AnimatedContainer>
 
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-10">
           {/* Left — form sections */}
-          <div className="lg:col-span-3 space-y-8">
+          <AnimatedContainer type="fade-up" delay={150} triggerOnScroll={false} className="lg:col-span-3 space-y-8">
             {/* 1. DELIVERY ADDRESS */}
             <section className="bg-white border border-stitch-border rounded-[20px] p-6 md:p-8">
               <h2 className="font-heading text-xl font-medium mb-6 flex items-center gap-2">
@@ -312,9 +335,9 @@ export function CheckoutClient() {
                     {addresses.map((addr) => (
                       <label
                         key={addr.id}
-                        className={`flex items-start gap-3 p-4 border rounded-xl cursor-pointer transition-all ${
+                        className={`address-option-${addr.id} flex items-start gap-3 p-4 border rounded-xl cursor-pointer transition-all duration-300 ${
                           selectedAddress === addr.id
-                            ? "border-stitch-gold bg-stitch-cream/50"
+                            ? "border-stitch-gold bg-stitch-cream/50 shadow-xs"
                             : "border-stitch-border hover:border-stitch-gold/50"
                         }`}
                       >
@@ -323,7 +346,7 @@ export function CheckoutClient() {
                           name="address"
                           value={addr.id}
                           checked={selectedAddress === addr.id}
-                          onChange={() => setSelectedAddress(addr.id)}
+                          onChange={() => handleAddressChange(addr.id)}
                           className="mt-1 text-stitch-gold focus:ring-stitch-gold/30"
                         />
                         <div className="flex-1">
@@ -379,9 +402,9 @@ export function CheckoutClient() {
 
               <div className="space-y-3">
                 <label
-                  className={`flex items-center gap-4 p-4 border rounded-xl cursor-pointer transition-all ${
+                  className={`payment-option-cod flex items-center gap-4 p-4 border rounded-xl cursor-pointer transition-all duration-300 ${
                     paymentMethod === "cod"
-                      ? "border-stitch-gold bg-stitch-cream/50"
+                      ? "border-stitch-gold bg-stitch-cream/50 shadow-xs"
                       : "border-stitch-border hover:border-stitch-gold/50"
                   }`}
                 >
@@ -390,7 +413,7 @@ export function CheckoutClient() {
                     name="payment"
                     value="cod"
                     checked={paymentMethod === "cod"}
-                    onChange={() => setPaymentMethod("cod")}
+                    onChange={() => handlePaymentMethodChange("cod")}
                     className="text-stitch-gold focus:ring-stitch-gold/30"
                   />
                   <div className="flex-1">
@@ -407,9 +430,9 @@ export function CheckoutClient() {
                 </label>
 
                 <label
-                  className={`flex items-center gap-4 p-4 border rounded-xl cursor-pointer transition-all ${
+                  className={`payment-option-razorpay flex items-center gap-4 p-4 border rounded-xl cursor-pointer transition-all duration-300 ${
                     paymentMethod === "razorpay"
-                      ? "border-stitch-gold bg-stitch-cream/50"
+                      ? "border-stitch-gold bg-stitch-cream/50 shadow-xs"
                       : "border-stitch-border hover:border-stitch-gold/50"
                   }`}
                 >
@@ -418,7 +441,7 @@ export function CheckoutClient() {
                     name="payment"
                     value="razorpay"
                     checked={paymentMethod === "razorpay"}
-                    onChange={() => setPaymentMethod("razorpay")}
+                    onChange={() => handlePaymentMethodChange("razorpay")}
                     className="text-stitch-gold focus:ring-stitch-gold/30"
                   />
                   <div className="flex-1">
@@ -432,10 +455,10 @@ export function CheckoutClient() {
                 </label>
               </div>
             </section>
-          </div>
+          </AnimatedContainer>
 
           {/* Right — order summary */}
-          <div className="lg:col-span-2">
+          <AnimatedContainer type="fade-up" delay={250} triggerOnScroll={false} className="lg:col-span-2">
             <div className="bg-white border border-stitch-border rounded-[20px] p-6 md:p-8 sticky top-[84px]">
               <h2 className="font-heading text-xl font-medium mb-6">
                 Order Summary
@@ -531,7 +554,7 @@ export function CheckoutClient() {
                 </>
               )}
             </div>
-          </div>
+          </AnimatedContainer>
         </div>
       </div>
     </SiteShell>

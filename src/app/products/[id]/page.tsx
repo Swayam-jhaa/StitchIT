@@ -5,7 +5,8 @@ import { getProductBySlug } from "@/server/catalog.queries";
 import { PriceDisplay } from "@/components/catalog/PriceDisplay";
 import { SiteShell } from "@/components/layout/SiteShell";
 import { ProductInteractiveSection } from "./ProductInteractiveSection";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { ProductImageGallery } from "./ProductImageGallery";
+import { AnimatedContainer } from "@/components/ui/AnimatedContainer";
 
 type ProductDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -56,7 +57,6 @@ export default async function ProductDetailPage({
 
   // All product images (product-level + variant-level)
   const allImages = product.images;
-  const mainImage = allImages[0] ?? null;
 
   // Format delivery estimate
   const deliveryText =
@@ -71,7 +71,7 @@ export default async function ProductDetailPage({
       {/* Page content */}
       <div>
         {/* Breadcrumb */}
-        <div className="px-8 md:px-16 pt-8 pb-4 max-w-[1400px] mx-auto">
+        <AnimatedContainer type="fade-in" delay={100} className="px-8 md:px-16 pt-8 pb-4 max-w-[1400px] mx-auto">
           <nav className="flex items-center gap-2 text-sm text-stitch-muted">
             <Link
               href="/"
@@ -89,55 +89,22 @@ export default async function ProductDetailPage({
             <span className="text-stitch-border">→</span>
             <span className="text-stitch-ink font-medium">{product.name}</span>
           </nav>
-        </div>
+        </AnimatedContainer>
 
         {/* Product detail — two-column layout */}
         <div className="px-8 md:px-16 pb-16 max-w-[1400px] mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
             {/* LEFT: Image gallery */}
-            <div className="flex flex-col gap-4">
-              {/* Main image — matches .garment-preview */}
-              <div className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden border border-stitch-border bg-white">
-                <SafeImage
-                  src={mainImage?.url}
-                  alt={mainImage?.altText || product.name}
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  priority
-                />
-
-                {/* Featured badge */}
-                {product.isFeatured && (
-                  <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-stitch-ink text-white px-4 py-1.5 text-xs font-semibold tracking-wide uppercase">
-                    ✦ Featured
-                  </div>
-                )}
-              </div>
-
-              {/* Thumbnail strip */}
-              {allImages.length > 1 && (
-                <div className="flex gap-3 overflow-x-auto pb-1">
-                  {allImages.map((img) => (
-                    <div
-                      key={img.id}
-                      className="relative w-20 h-20 shrink-0 rounded-lg overflow-hidden border border-stitch-border bg-white cursor-pointer transition-all duration-200 hover:border-stitch-gold"
-                    >
-                      <SafeImage
-                        src={img.url}
-                        alt={img.altText || product.name}
-                        fill
-                        className="object-cover"
-                        sizes="80px"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <AnimatedContainer type="fade-in" delay={200}>
+              <ProductImageGallery
+                images={allImages}
+                productName={product.name}
+                isFeatured={product.isFeatured}
+              />
+            </AnimatedContainer>
 
             {/* RIGHT: Product info panel */}
-            <div className="flex flex-col">
+            <AnimatedContainer type="stagger-fade-up" delay={300} className="flex flex-col">
               {/* Category badge — matches .tag-pill */}
               {product.category && (
                 <div className="inline-flex self-start items-center gap-1.5 rounded-full bg-stitch-cream border border-stitch-gold-light px-4 py-1.5 text-xs font-medium text-stitch-gold-dark mb-4">
@@ -219,7 +186,7 @@ export default async function ProductDetailPage({
                   </div>
                 </div>
               )}
-            </div>
+            </AnimatedContainer>
           </div>
         </div>
       </div>

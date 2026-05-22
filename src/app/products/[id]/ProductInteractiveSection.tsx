@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { toast } from "sonner";
 import Link from "next/link";
 import { MeasurementForm } from "@/components/measurements/MeasurementForm";
+import { animate } from "animejs";
 
 interface Variant {
   id: string;
@@ -158,12 +159,22 @@ export function ProductInteractiveSection({ product }: Props) {
                 <button
                   key={variant.id}
                   type="button"
-                  onClick={() => setSelectedVariant(variant)}
+                  onClick={(e) => {
+                    setSelectedVariant(variant);
+                    const swatch = e.currentTarget.querySelector('.swatch-circle');
+                    if (swatch) {
+                      animate(swatch, {
+                        scale: [1, 1.15, 1],
+                        duration: 300,
+                        easing: "easeOutBack",
+                      });
+                    }
+                  }}
                   className={`group flex flex-col items-center gap-1.5 focus:outline-none cursor-pointer`}
                 >
                   {variant.colorHex ? (
                     <div
-                      className={`w-10 h-10 rounded-full border-2 transition-all duration-200 group-hover:scale-105 ${
+                      className={`swatch-circle w-10 h-10 rounded-full border-2 transition-all duration-200 group-hover:scale-105 ${
                         isSelected
                           ? "border-stitch-gold scale-110 shadow-md ring-2 ring-stitch-gold/20"
                           : "border-stitch-border hover:border-stitch-gold/50"
@@ -172,7 +183,7 @@ export function ProductInteractiveSection({ product }: Props) {
                     />
                   ) : (
                     <div
-                      className={`w-10 h-10 rounded-full border-2 bg-stitch-cream flex items-center justify-center text-xs font-semibold text-stitch-muted transition-all duration-200 group-hover:scale-105 ${
+                      className={`swatch-circle w-10 h-10 rounded-full border-2 bg-stitch-cream flex items-center justify-center text-xs font-semibold text-stitch-muted transition-all duration-200 group-hover:scale-105 ${
                         isSelected
                           ? "border-stitch-gold scale-110 shadow-md ring-2 ring-stitch-gold/20 text-stitch-gold-dark"
                           : "border-stitch-border hover:border-stitch-gold/50"
@@ -274,17 +285,37 @@ export function ProductInteractiveSection({ product }: Props) {
           <div className="flex items-center border border-stitch-border rounded-full overflow-hidden bg-white">
             <button
               type="button"
-              onClick={() => setQuantity(Math.max(1, quantity - 1))}
+              onClick={(e) => {
+                setQuantity(Math.max(1, quantity - 1));
+                const label = e.currentTarget.parentNode?.querySelector('.quantity-label');
+                if (label) {
+                  animate(label, {
+                    scale: [1, 1.15, 1],
+                    duration: 200,
+                    easing: "easeOutQuad"
+                  });
+                }
+              }}
               className="px-3.5 py-1.5 text-stitch-ink hover:bg-stitch-cream transition-colors text-sm font-medium cursor-pointer"
             >
               −
             </button>
-            <span className="px-4 py-1 text-sm font-semibold text-stitch-ink">
+            <span className="quantity-label px-4 py-1 text-sm font-semibold text-stitch-ink inline-block">
               {quantity}
             </span>
             <button
               type="button"
-              onClick={() => setQuantity(quantity + 1)}
+              onClick={(e) => {
+                setQuantity(quantity + 1);
+                const label = e.currentTarget.parentNode?.querySelector('.quantity-label');
+                if (label) {
+                  animate(label, {
+                    scale: [1, 1.15, 1],
+                    duration: 200,
+                    easing: "easeOutQuad"
+                  });
+                }
+              }}
               className="px-3.5 py-1.5 text-stitch-ink hover:bg-stitch-cream transition-colors text-sm font-medium cursor-pointer"
             >
               +
@@ -327,51 +358,117 @@ export function ProductInteractiveSection({ product }: Props) {
 
       {/* Inline Measurement Modal */}
       {isModalOpen && product.template && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <div
-            onClick={() => setIsModalOpen(false)}
-            className="absolute inset-0 bg-black/60 backdrop-blur-md"
-          />
-          {/* Modal Panel */}
-          <div className="relative bg-stitch-surface border border-stitch-border rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto z-10 flex flex-col p-6 animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center pb-4 border-b border-stitch-border mb-6">
-              <div>
-                <h3 className="font-heading text-lg font-semibold text-stitch-ink">
-                  New Measurement Profile
-                </h3>
-                <p className="text-xs text-stitch-muted mt-0.5">
-                  Creating custom measurements for {product.template.name}
-                </p>
-              </div>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="text-stitch-muted hover:text-stitch-ink p-2 cursor-pointer transition-colors"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <MeasurementForm
-              templates={[product.template]}
-              preselectedTemplateId={product.template.id}
-              onSuccess={async (newProfileId) => {
-                setIsModalOpen(false);
-                await fetchProfiles(newProfileId);
-              }}
-              onCancel={() => setIsModalOpen(false)}
-            />
-          </div>
-        </div>
+        <MeasurementModal
+          template={product.template}
+          onClose={() => setIsModalOpen(false)}
+          onSuccess={async (newProfileId) => {
+            setIsModalOpen(false);
+            await fetchProfiles(newProfileId);
+          }}
+        />
       )}
+    </div>
+  );
+}
+
+function MeasurementModal({
+  template,
+  onClose,
+  onSuccess,
+}: {
+  template: NonNullable<Product["template"]>;
+  onClose: () => void;
+  onSuccess: (id: string) => void;
+}) {
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (backdropRef.current && panelRef.current) {
+      // Fade in backdrop
+      animate(backdropRef.current, {
+        opacity: [0, 1],
+        duration: 300,
+        easing: "easeOutQuad",
+      });
+      // Slide up/fade/scale in panel
+      animate(panelRef.current, {
+        opacity: [0, 1],
+        scale: [0.95, 1],
+        translateY: [20, 0],
+        duration: 400,
+        easing: "easeOutExpo",
+      });
+    }
+  }, []);
+
+  const handleClose = () => {
+    if (backdropRef.current && panelRef.current) {
+      animate(backdropRef.current, {
+        opacity: [1, 0],
+        duration: 200,
+        easing: "easeInQuad",
+      });
+      animate(panelRef.current, {
+        opacity: [1, 0],
+        scale: [1, 0.95],
+        translateY: [0, 15],
+        duration: 200,
+        easing: "easeInQuad",
+        onComplete: () => {
+          onClose();
+        },
+      });
+    } else {
+      onClose();
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+      {/* Backdrop */}
+      <div
+        ref={backdropRef}
+        onClick={handleClose}
+        className="absolute inset-0 bg-black/60 backdrop-blur-md opacity-0"
+      />
+      {/* Modal Panel */}
+      <div
+        ref={panelRef}
+        className="relative bg-stitch-surface border border-stitch-border rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto z-10 flex flex-col p-6 opacity-0"
+      >
+        <div className="flex justify-between items-center pb-4 border-b border-stitch-border mb-6">
+          <div>
+            <h3 className="font-heading text-lg font-semibold text-stitch-ink">
+              New Measurement Profile
+            </h3>
+            <p className="text-xs text-stitch-muted mt-0.5">
+              Creating custom measurements for {template.name}
+            </p>
+          </div>
+          <button
+            onClick={handleClose}
+            className="text-stitch-muted hover:text-stitch-ink p-2 cursor-pointer transition-colors"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <MeasurementForm
+          templates={[template]}
+          preselectedTemplateId={template.id}
+          onSuccess={(id) => onSuccess(id ?? "")}
+          onCancel={handleClose}
+        />
+      </div>
     </div>
   );
 }

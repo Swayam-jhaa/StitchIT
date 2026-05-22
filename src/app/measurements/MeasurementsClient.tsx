@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { SiteShell } from "@/components/layout/SiteShell";
 import { MeasurementForm } from "@/components/measurements/MeasurementForm";
+import { AnimatedContainer } from "@/components/ui/AnimatedContainer";
 import { toast } from "sonner";
+
 
 interface MeasurementProfile {
   id: string;
@@ -119,7 +121,7 @@ export function MeasurementsClient() {
       <div className="px-8 md:px-16 pt-12 pb-20 max-w-[1400px] mx-auto">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
-          <div>
+          <AnimatedContainer type="stagger-fade-up" delay={50} staggerDelay={80} triggerOnScroll={false}>
             <div className="text-[11px] font-semibold text-stitch-gold-dark uppercase tracking-[2px] mb-4">
               Your Profiles
             </div>
@@ -130,16 +132,18 @@ export function MeasurementsClient() {
               Save your body measurements for quick and accurate tailoring.
               Create multiple profiles for different garment types.
             </p>
-          </div>
-          <button
-            onClick={() => {
-              setEditingProfile(null);
-              setShowForm(true);
-            }}
-            className="inline-flex items-center gap-2 rounded-full bg-stitch-ink text-white px-6 py-3 text-sm font-medium transition-all hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg cursor-pointer shrink-0"
-          >
-            + New Profile
-          </button>
+          </AnimatedContainer>
+          <AnimatedContainer type="fade-in" delay={300} triggerOnScroll={false} className="shrink-0">
+            <button
+              onClick={() => {
+                setEditingProfile(null);
+                setShowForm(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-full bg-stitch-ink text-white px-6 py-3 text-sm font-medium transition-all hover:bg-stitch-gold hover:text-stitch-ink hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-95 cursor-pointer"
+            >
+              + New Profile
+            </button>
+          </AnimatedContainer>
         </div>
 
         {/* Form (slide-in) */}
@@ -182,28 +186,35 @@ export function MeasurementsClient() {
             ))}
           </div>
         ) : profiles.length === 0 ? (
-          <div className="text-center py-20 bg-stitch-cream border border-stitch-border rounded-[20px]">
-            <div className="text-5xl mb-4">📐</div>
-            <h3 className="font-heading text-xl font-medium mb-2">
-              No Measurement Profiles Yet
-            </h3>
-            <p className="text-sm text-stitch-muted mb-6">
-              Create your first measurement profile to start ordering custom-fit
-              garments.
-            </p>
-            <button
-              onClick={() => setShowForm(true)}
-              className="inline-flex items-center gap-2 rounded-full bg-stitch-ink text-white px-6 py-3 text-sm font-medium transition-all hover:bg-stitch-gold-dark cursor-pointer"
-            >
-              + Create First Profile
-            </button>
-          </div>
+          <AnimatedContainer type="fade-up" delay={200} triggerOnScroll={false}>
+            <div className="text-center py-20 bg-stitch-cream border border-stitch-border rounded-[20px]">
+              <div className="text-5xl mb-4">📐</div>
+              <h3 className="font-heading text-xl font-medium mb-2">
+                No Measurement Profiles Yet
+              </h3>
+              <p className="text-sm text-stitch-muted mb-6">
+                Create your first measurement profile to start ordering custom-fit
+                garments.
+              </p>
+              <button
+                onClick={() => setShowForm(true)}
+                className="inline-flex items-center gap-2 rounded-full bg-stitch-ink text-white px-6 py-3 text-sm font-medium transition-all hover:bg-stitch-gold hover:text-stitch-ink active:scale-95 cursor-pointer"
+              >
+                + Create First Profile
+              </button>
+            </div>
+          </AnimatedContainer>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <AnimatedContainer
+            type="stagger-scale-up"
+            staggerDelay={80}
+            triggerOnScroll={false}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          >
             {profiles.map((profile) => (
               <div
                 key={profile.id}
-                className="bg-white border border-stitch-border rounded-[20px] p-6 transition-all hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(0,0,0,0.06)] group"
+                className="bg-white border border-stitch-border rounded-[20px] p-6 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_45px_rgba(0,0,0,0.06)] active:scale-[0.98] group"
               >
                 <div className="flex justify-between items-start mb-4">
                   <div>
@@ -245,26 +256,26 @@ export function MeasurementsClient() {
                 </div>
 
                 {/* Actions */}
-                <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                   <button
                     onClick={() => {
                       setEditingProfile(profile);
                       setShowForm(true);
                     }}
-                    className="flex-1 text-center py-2 text-sm font-medium text-stitch-ink border border-stitch-border rounded-full hover:border-stitch-ink transition-colors cursor-pointer"
+                    className="flex-1 text-center py-2 text-sm font-medium text-stitch-ink border border-stitch-border rounded-full hover:border-stitch-ink hover:bg-stitch-cream transition-colors cursor-pointer"
                   >
                     Edit
                   </button>
                   <button
                     onClick={() => handleDelete(profile.id)}
-                    className="flex-1 text-center py-2 text-sm font-medium text-stitch-rose border border-stitch-border rounded-full hover:border-stitch-rose transition-colors cursor-pointer"
+                    className="flex-1 text-center py-2 text-sm font-medium text-stitch-rose border border-stitch-border rounded-full hover:border-stitch-rose hover:bg-stitch-rose/5 transition-colors cursor-pointer"
                   >
                     Archive
                   </button>
                 </div>
               </div>
             ))}
-          </div>
+          </AnimatedContainer>
         )}
       </div>
     </SiteShell>
