@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LoginForm } from "./LoginForm";
+import { SignIn } from "@clerk/nextjs";
 
 export const metadata: Metadata = {
   title: "Sign In — StitchIT",
@@ -55,7 +55,27 @@ export default function LoginPage() {
 
       {/* Right — form panel */}
       <div className="flex-1 flex items-center justify-center px-6 py-12">
-        <LoginForm />
+        <SignIn
+          path="/login"
+          appearance={{
+            elements: {
+              rootBox: "w-full max-w-[420px] flex justify-center",
+              cardBox: "w-full border-none shadow-none bg-transparent",
+              card: "w-full border border-stitch-border/60 bg-white/80 backdrop-blur-md rounded-2xl shadow-xl p-8 flex flex-col gap-6",
+              headerTitle: "font-heading text-3xl font-light tracking-tight text-stitch-ink",
+              headerSubtitle: "text-sm text-stitch-muted",
+              socialButtonsBlockButton: "rounded-full border border-stitch-border bg-white text-stitch-ink hover:bg-stitch-cream transition-all py-3.5",
+              socialButtonsBlockButtonText: "font-medium text-sm text-stitch-ink",
+              formButtonPrimary: "rounded-full bg-stitch-ink text-white hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg transition-all py-3.5 text-sm font-medium",
+              formFieldInput: "rounded-xl border border-stitch-border bg-white text-stitch-ink placeholder:text-stitch-muted/60 focus:outline-none focus:ring-2 focus:ring-stitch-gold/40 focus:border-stitch-gold transition-all px-4 py-3.5",
+              formFieldLabel: "text-sm font-medium text-stitch-ink mb-2",
+              footerActionLink: "text-stitch-gold-dark hover:text-stitch-ink font-medium transition-colors",
+              footerActionText: "text-xs text-stitch-muted",
+              dividerLine: "bg-stitch-border",
+              dividerText: "text-xs text-stitch-muted uppercase tracking-wider bg-white px-3",
+            }
+          }}
+        />
       </div>
     </div>
   );

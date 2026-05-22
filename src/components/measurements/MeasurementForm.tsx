@@ -11,7 +11,7 @@ import { MeasurementUnit } from "@/generated/prisma";
 const formSchema = z.object({
   templateId: z.string().uuid("Please select a garment type"),
   profileName: z.string().min(1, "Profile name is required"),
-  isDefault: z.boolean().default(false),
+  isDefault: z.boolean(),
   values: z
     .array(
       z.object({
@@ -81,13 +81,15 @@ interface MeasurementTemplate {
 interface Props {
   templates: MeasurementTemplate[];
   editProfile?: MeasurementProfile | null;
-  onSuccess: () => void;
+  preselectedTemplateId?: string;
+  onSuccess: (newProfileId?: string) => void;
   onCancel: () => void;
 }
 
 export function MeasurementForm({
   templates,
   editProfile,
+  preselectedTemplateId,
   onSuccess,
   onCancel,
 }: Props) {
@@ -105,7 +107,7 @@ export function MeasurementForm({
   } = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      templateId: editProfile?.templateId || "",
+      templateId: editProfile?.templateId || preselectedTemplateId || "",
       profileName: editProfile?.profileName || "",
       isDefault: editProfile?.isDefault || false,
       values: [],
@@ -219,7 +221,7 @@ export function MeasurementForm({
         if (res.ok && result.success) {
           toast.success("Profile updated successfully");
           reset();
-          onSuccess();
+          onSuccess(result.data?.id);
         } else {
           toast.error(result.error?.message || "Failed to update profile");
         }
@@ -234,7 +236,7 @@ export function MeasurementForm({
         if (res.ok && result.success) {
           toast.success("Profile created successfully");
           reset();
-          onSuccess();
+          onSuccess(result.data?.id);
         } else {
           toast.error(result.error?.message || "Failed to create profile");
         }
@@ -250,32 +252,34 @@ export function MeasurementForm({
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
       {/* Row 1: Template + Profile name */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
-          <label className="block text-sm font-medium text-stitch-ink mb-2">
-            Garment Type
-          </label>
-          <select
-            {...register("templateId")}
-            disabled={!!editProfile}
-            className="w-full rounded-xl border border-stitch-border bg-white px-4 py-3 text-sm text-stitch-ink focus:outline-none focus:ring-2 focus:ring-stitch-gold/40 focus:border-stitch-gold transition-all disabled:bg-stitch-cream disabled:cursor-not-allowed"
-          >
-            <option value="">Select a garment type...</option>
-            {templates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}{" "}
-                {t.category ? `(${t.category.name})` : ""}{" "}
-                {t._count?.fields ? `— ${t._count.fields} fields` : ""}
-              </option>
-            ))}
-          </select>
-          {errors.templateId && (
-            <p className="text-xs text-red-500 mt-1.5">
-              {errors.templateId.message}
-            </p>
-          )}
-        </div>
+        {!preselectedTemplateId && (
+          <div>
+            <label className="block text-sm font-medium text-stitch-ink mb-2">
+              Garment Type
+            </label>
+            <select
+              {...register("templateId")}
+              disabled={!!editProfile}
+              className="w-full rounded-xl border border-stitch-border bg-white px-4 py-3 text-sm text-stitch-ink focus:outline-none focus:ring-2 focus:ring-stitch-gold/40 focus:border-stitch-gold transition-all disabled:bg-stitch-cream disabled:cursor-not-allowed"
+            >
+              <option value="">Select a garment type...</option>
+              {templates.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}{" "}
+                  {t.category ? `(${t.category.name})` : ""}{" "}
+                  {t._count?.fields ? `— ${t._count.fields} fields` : ""}
+                </option>
+              ))}
+            </select>
+            {errors.templateId && (
+              <p className="text-xs text-red-500 mt-1.5">
+                {errors.templateId.message}
+              </p>
+            )}
+          </div>
+        )}
 
-        <div>
+        <div className={preselectedTemplateId ? "md:col-span-2" : ""}>
           <label className="block text-sm font-medium text-stitch-ink mb-2">
             Profile Name
           </label>

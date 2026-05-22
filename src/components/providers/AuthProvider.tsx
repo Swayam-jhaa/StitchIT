@@ -8,12 +8,15 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
+import { useUser, useClerk } from "@clerk/nextjs";
 
 interface AuthUser {
   id: string;
   fullName: string;
-  phone: string;
+  phone: string | null;
   role: string;
+  email: string | null;
+  avatarUrl: string | null;
 }
 
 interface AuthContextValue {
@@ -35,14 +38,16 @@ const AuthContext = createContext<AuthContextValue>({
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const { isLoaded, isSignedIn, user: clerkUser } = useUser();
+  const { signOut } = useClerk();
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/v1/auth/me", { credentials: "include" });
+      const res = await fetch("/api/v1/auth/me");
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.data) {
-          setUser(json.data);
+          setUser(json.data.user || json.data);
           return;
         }
       }
@@ -56,18 +61,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await fetch("/api/v1/auth/logout", {
-        method: "POST",
-        credentials: "include",
-      });
+      setIsLoading(true);
+      await signOut();
     } finally {
       setUser(null);
+      setIsLoading(false);
     }
-  }, []);
+  }, [signOut]);
 
+  // Sync state whenever Clerk state or user changes
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    if (isLoaded) {
+      if (isSignedIn) {
+        refresh();
+      } else {
+        setUser(null);
+        setIsLoading(false);
+      }
+    }
+  }, [isLoaded, isSignedIn, clerkUser, refresh]);
 
   return (
     <AuthContext.Provider

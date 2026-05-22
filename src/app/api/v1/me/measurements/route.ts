@@ -1,4 +1,3 @@
-import { NextRequest } from "next/server";
 import { withAuth } from "@/server/middleware";
 import { successResponse, errorResponse } from "@/lib/utils/api";
 import { handleError } from "@/lib/utils/error";

@@ -12,6 +12,8 @@ export const GET = withAuth(async (_request, auth) => {
         fullName: auth.user.fullName,
         phone: auth.user.phone,
         role: auth.user.role,
+        email: auth.user.email,
+        avatarUrl: auth.user.avatarUrl,
       },
     });
   } catch (error) {

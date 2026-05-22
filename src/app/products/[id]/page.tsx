@@ -4,6 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { getProductBySlug } from "@/server/catalog.queries";
 import { PriceDisplay } from "@/components/catalog/PriceDisplay";
+import { SiteShell } from "@/components/layout/SiteShell";
+import { ProductInteractiveSection } from "./ProductInteractiveSection";
 
 type ProductDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -65,33 +67,9 @@ export default async function ProductDetailPage({
         : null;
 
   return (
-    <div className="min-h-screen bg-stitch-surface">
-      {/* Navigation — matches reference nav bar */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-stitch-surface/92 backdrop-blur-xl border-b border-stitch-border h-[68px] flex items-center justify-between px-8">
-        <Link
-          href="/"
-          className="font-heading text-[28px] font-semibold text-stitch-ink tracking-tight"
-        >
-          Stitch<span className="text-stitch-gold">IT</span>
-        </Link>
-        <div className="flex items-center gap-8">
-          <Link
-            href="/products"
-            className="text-sm font-medium text-stitch-muted hover:text-stitch-ink transition-colors"
-          >
-            Collection
-          </Link>
-          <Link
-            href="/"
-            className="text-sm font-medium text-stitch-muted hover:text-stitch-ink transition-colors"
-          >
-            Home
-          </Link>
-        </div>
-      </nav>
-
+    <SiteShell>
       {/* Page content */}
-      <main className="pt-[68px]">
+      <div>
         {/* Breadcrumb */}
         <div className="px-8 md:px-16 pt-8 pb-4 max-w-[1400px] mx-auto">
           <nav className="flex items-center gap-2 text-sm text-stitch-muted">
@@ -196,38 +174,6 @@ export default async function ProductDetailPage({
                 />
               </div>
 
-              {/* Color variants — swatches */}
-              {product.variants.length > 0 && (
-                <div className="mb-6">
-                  <div className="text-sm font-medium text-stitch-ink mb-3">
-                    Available Colors
-                  </div>
-                  <div className="flex flex-wrap gap-3">
-                    {product.variants.map((variant) => (
-                      <div
-                        key={variant.id}
-                        className="group flex flex-col items-center gap-1.5"
-                        title={variant.colorName || variant.name}
-                      >
-                        {variant.colorHex ? (
-                          <div
-                            className="w-10 h-10 rounded-full border-2 border-stitch-border transition-all duration-200 cursor-pointer hover:scale-110 hover:border-stitch-gold hover:shadow-md"
-                            style={{ backgroundColor: variant.colorHex }}
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full border-2 border-stitch-border bg-stitch-cream flex items-center justify-center text-xs font-medium text-stitch-muted transition-all duration-200 cursor-pointer hover:scale-110 hover:border-stitch-gold">
-                            {variant.name.charAt(0).toUpperCase()}
-                          </div>
-                        )}
-                        <span className="text-[10px] text-stitch-muted text-center max-w-12 truncate">
-                          {variant.colorName || variant.name}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               {/* Delivery estimate — matches .hero-card-tag */}
               {deliveryText && (
                 <div className="bg-stitch-ink text-white rounded-xl p-4 mb-6">
@@ -265,17 +211,8 @@ export default async function ProductDetailPage({
                 </div>
               )}
 
-              {/* Measurement template info */}
-              {product.template && (
-                <div className="bg-stitch-cream border border-stitch-gold-light rounded-xl p-4 mb-6">
-                  <div className="text-xs font-medium text-stitch-gold-dark mb-1">
-                    📐 Measurement Required
-                  </div>
-                  <div className="text-sm text-stitch-ink">
-                    {product.template.name} ({product.template.unit})
-                  </div>
-                </div>
-              )}
+              {/* Interactive Purchase Panel (Variant Selection, Measurement Profile Selection, Quantity & Buy) */}
+              <ProductInteractiveSection product={product} />
 
               {/* Full description */}
               {product.description && (
@@ -291,59 +228,7 @@ export default async function ProductDetailPage({
             </div>
           </div>
         </div>
-      </main>
-
-      {/* Footer — matches reference footer */}
-      <footer className="bg-stitch-ink text-white px-8 md:px-16 py-16">
-        <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-12">
-          <div>
-            <div className="font-heading text-3xl font-semibold text-white mb-4">
-              Stitch<span className="text-stitch-gold">IT</span>
-            </div>
-            <p className="text-sm text-white/40 leading-relaxed max-w-[280px]">
-              India&apos;s premium fashion-tech platform connecting customers with
-              expert tailors. Quality stitching, delivered to your door.
-            </p>
-          </div>
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[2px] text-white/30 mb-5">
-              Platform
-            </div>
-            <div className="flex flex-col gap-2.5">
-              <Link
-                href="/"
-                className="text-sm text-white/60 hover:text-stitch-gold transition-colors"
-              >
-                Home
-              </Link>
-              <Link
-                href="/products"
-                className="text-sm text-white/60 hover:text-stitch-gold transition-colors"
-              >
-                Collection
-              </Link>
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[2px] text-white/30 mb-5">
-              Support
-            </div>
-            <div className="flex flex-col gap-2.5">
-              <span className="text-sm text-white/60">FAQ</span>
-              <span className="text-sm text-white/60">Help Centre</span>
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[2px] text-white/30 mb-5">
-              Legal
-            </div>
-            <div className="flex flex-col gap-2.5">
-              <span className="text-sm text-white/60">Privacy Policy</span>
-              <span className="text-sm text-white/60">Terms of Use</span>
-            </div>
-          </div>
-        </div>
-      </footer>
-    </div>
+      </div>
+    </SiteShell>
   );
 }

@@ -224,9 +224,10 @@ model Role {
 
 model User {
   id          String     @id @default(uuid()) @db.Uuid
+  clerkId     String?    @unique @map("clerk_id")
   roleId      String     @map("role_id") @db.Uuid
   fullName    String     @map("full_name")
-  phone       String     @unique
+  phone       String?    @unique
   email       String?    @unique
   status      UserStatus @default(active)
   avatarUrl   String?    @map("avatar_url")

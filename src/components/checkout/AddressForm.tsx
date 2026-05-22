@@ -16,7 +16,7 @@ const addressSchema = z.object({
   city: z.string().min(1, "City is required"),
   state: z.string().min(1, "State is required"),
   pincode: z.string().min(5).max(10, "Valid pincode required"),
-  isDefault: z.boolean().default(false),
+  isDefault: z.boolean(),
 });
 type AddressData = z.infer<typeof addressSchema>;
 

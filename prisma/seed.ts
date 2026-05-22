@@ -22,6 +22,26 @@ async function main() {
   console.log("🌱 Seeding StitchIT database...\n");
 
   // ==========================================
+  // 0. ROLES
+  // ==========================================
+
+  const roles = [
+    { slug: "customer", name: "Customer", description: "Standard storefront customer" },
+    { slug: "super_admin", name: "Super Admin", description: "Platform administrator" },
+    { slug: "finance", name: "Finance Manager", description: "Financial operator" },
+    { slug: "content_editor", name: "Content Editor", description: "Catalog and banner editor" },
+  ];
+
+  for (const r of roles) {
+    const role = await prisma.role.upsert({
+      where: { slug: r.slug },
+      update: {},
+      create: r,
+    });
+    console.log(`✓ Role: ${role.slug} (${role.id})`);
+  }
+
+  // ==========================================
   // 1. CATEGORIES
   // ==========================================
 
@@ -65,17 +85,150 @@ async function main() {
   console.log(`✓ Category: ${blouseCat.name} (${blouseCat.id})`);
 
   // ==========================================
+  // 1.5. MEASUREMENT TEMPLATES, FIELDS, AND PRESETS
+  // ==========================================
+
+  // --- Suit Template ---
+  const suitTemplate = await prisma.measurementTemplate.upsert({
+    where: { slug: "suit-template" },
+    update: {},
+    create: {
+      name: "Men's Suit Template",
+      slug: "suit-template",
+      description: "Standard measurements for custom-tailored suits and blazers.",
+      categoryId: suitsCat.id,
+      unit: "inch",
+      isActive: true,
+    },
+  });
+  console.log(`✓ Template: ${suitTemplate.slug} (${suitTemplate.id})`);
+
+  // --- Kurta Template ---
+  const kurtaTemplate = await prisma.measurementTemplate.upsert({
+    where: { slug: "kurta-template" },
+    update: {},
+    create: {
+      name: "Kurta/Kurti Template",
+      slug: "kurta-template",
+      description: "Standard measurements for custom-tailored kurtas, kurtis, and tunics.",
+      categoryId: kurtiCat.id,
+      unit: "inch",
+      isActive: true,
+    },
+  });
+  console.log(`✓ Template: ${kurtaTemplate.slug} (${kurtaTemplate.id})`);
+
+  // --- Blouse Template ---
+  const blouseTemplate = await prisma.measurementTemplate.upsert({
+    where: { slug: "blouse-template" },
+    update: {},
+    create: {
+      name: "Saree Blouse Template",
+      slug: "blouse-template",
+      description: "Standard measurements for custom-tailored saree blouses.",
+      categoryId: blouseCat.id,
+      unit: "inch",
+      isActive: true,
+    },
+  });
+  console.log(`✓ Template: ${blouseTemplate.slug} (${blouseTemplate.id})`);
+
+  // Seeding fields helper
+  const seedTemplateFields = async (templateId: string, fields: any[]) => {
+    for (const f of fields) {
+      await prisma.measurementTemplateField.upsert({
+        where: { templateId_fieldKey: { templateId, fieldKey: f.fieldKey } },
+        update: {
+          fieldLabel: f.fieldLabel,
+          fieldType: f.fieldType,
+          unit: "inch",
+          isRequired: true,
+          helpText: f.helpText,
+          sortOrder: f.sortOrder,
+        },
+        create: {
+          templateId,
+          fieldKey: f.fieldKey,
+          fieldLabel: f.fieldLabel,
+          fieldType: f.fieldType,
+          unit: "inch",
+          isRequired: true,
+          helpText: f.helpText,
+          sortOrder: f.sortOrder,
+        },
+      });
+    }
+  };
+
+  // Seeding presets helper
+  const seedTemplatePresets = async (templateId: string, presets: any[]) => {
+    for (const p of presets) {
+      await prisma.measurementPreset.upsert({
+        where: { templateId_presetCode: { templateId, presetCode: p.presetCode } },
+        update: {
+          presetName: p.presetName,
+          valuesJson: p.valuesJson,
+        },
+        create: {
+          templateId,
+          presetName: p.presetName,
+          presetCode: p.presetCode,
+          valuesJson: p.valuesJson,
+        },
+      });
+    }
+  };
+
+  const commonFields = [
+    { fieldKey: "chest", fieldLabel: "Chest", fieldType: "number", sortOrder: 1, helpText: "Measure around the fullest part of your chest." },
+    { fieldKey: "waist", fieldLabel: "Waist", fieldType: "number", sortOrder: 2, helpText: "Measure around your natural waistline." },
+    { fieldKey: "hips", fieldLabel: "Hips", fieldType: "number", sortOrder: 3, helpText: "Measure around the fullest part of your hips." },
+    { fieldKey: "shoulder", fieldLabel: "Shoulder Width", fieldType: "number", sortOrder: 4, helpText: "Measure from shoulder point to shoulder point." },
+    { fieldKey: "sleeve_length", fieldLabel: "Sleeve Length", fieldType: "number", sortOrder: 5, helpText: "Measure from shoulder seam to wrist." },
+    { fieldKey: "garment_length", fieldLabel: "Garment Length", fieldType: "number", sortOrder: 6, helpText: "Measure from collar seam to bottom hem." },
+  ];
+
+  // Seed fields for all 3 templates
+  await seedTemplateFields(suitTemplate.id, commonFields);
+  await seedTemplateFields(kurtaTemplate.id, commonFields);
+  await seedTemplateFields(blouseTemplate.id, commonFields);
+
+  // Seed presets
+  await seedTemplatePresets(suitTemplate.id, [
+    { presetName: "Medium (M)", presetCode: "M", valuesJson: { chest: 40, waist: 34, hips: 40, shoulder: 18, sleeve_length: 25, garment_length: 30 } },
+    { presetName: "Large (L)", presetCode: "L", valuesJson: { chest: 42, waist: 36, hips: 42, shoulder: 19, sleeve_length: 25.5, garment_length: 30.5 } },
+    { presetName: "Extra Large (XL)", presetCode: "XL", valuesJson: { chest: 44, waist: 38, hips: 44, shoulder: 20, sleeve_length: 26, garment_length: 31 } },
+  ]);
+
+  await seedTemplatePresets(kurtaTemplate.id, [
+    { presetName: "Medium (M)", presetCode: "M", valuesJson: { chest: 38, waist: 34, hips: 40, shoulder: 15, sleeve_length: 17, garment_length: 42 } },
+    { presetName: "Large (L)", presetCode: "L", valuesJson: { chest: 40, waist: 36, hips: 42, shoulder: 16, sleeve_length: 18, garment_length: 43 } },
+    { presetName: "Extra Large (XL)", presetCode: "XL", valuesJson: { chest: 42, waist: 38, hips: 44, shoulder: 17, sleeve_length: 19, garment_length: 44 } },
+  ]);
+
+  await seedTemplatePresets(blouseTemplate.id, [
+    { presetName: "Medium (M)", presetCode: "M", valuesJson: { chest: 36, waist: 30, hips: 36, shoulder: 14, sleeve_length: 10, garment_length: 14 } },
+    { presetName: "Large (L)", presetCode: "L", valuesJson: { chest: 38, waist: 32, hips: 38, shoulder: 14.5, sleeve_length: 10.5, garment_length: 14.5 } },
+    { presetName: "Extra Large (XL)", presetCode: "XL", valuesJson: { chest: 40, waist: 34, hips: 40, shoulder: 15, sleeve_length: 11, garment_length: 15 } },
+  ]);
+
+  console.log(`✓ Seeded fields and presets for all templates`);
+
+  // ==========================================
   // 2. PRODUCTS
   // ==========================================
 
   // --- Product 1: Elegant Three-Piece Suit ---
   const suit = await prisma.product.upsert({
     where: { slug: "elegant-three-piece-suit" },
-    update: {},
+    update: {
+      templateId: suitTemplate.id,
+    },
     create: {
       name: "Elegant Three-Piece Suit",
       slug: "elegant-three-piece-suit",
       categoryId: suitsCat.id,
+      templateId: suitTemplate.id,
       shortDescription:
         "A refined three-piece suit crafted from premium Italian wool blend. Perfect for weddings, business, and formal events.",
       description:
@@ -92,6 +245,7 @@ async function main() {
     },
   });
   console.log(`✓ Product: ${suit.name}`);
+
 
   // Suit variants
   const suitVariants = [
@@ -121,11 +275,14 @@ async function main() {
   // --- Product 2: Anarkali Designer Kurti ---
   const kurti = await prisma.product.upsert({
     where: { slug: "anarkali-designer-kurti" },
-    update: {},
+    update: {
+      templateId: kurtaTemplate.id,
+    },
     create: {
       name: "Anarkali Designer Kurti",
       slug: "anarkali-designer-kurti",
       categoryId: kurtiCat.id,
+      templateId: kurtaTemplate.id,
       shortDescription:
         "A stunning floor-length Anarkali kurti with intricate zari embroidery. Perfect for festivals and celebrations.",
       description:
@@ -175,11 +332,14 @@ async function main() {
   // --- Product 3: Custom Silk Blouse ---
   const blouse = await prisma.product.upsert({
     where: { slug: "custom-silk-blouse" },
-    update: {},
+    update: {
+      templateId: blouseTemplate.id,
+    },
     create: {
       name: "Custom Silk Blouse",
       slug: "custom-silk-blouse",
       categoryId: blouseCat.id,
+      templateId: blouseTemplate.id,
       shortDescription:
         "A luxuriously crafted silk saree blouse with customizable neckline, sleeve length, and back design.",
       description:

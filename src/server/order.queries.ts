@@ -5,7 +5,7 @@ import type {
   ListOrdersQuery,
 } from "@/lib/validations/api";
 import { AppError } from "@/lib/utils/error";
-import { OrderStatus, OrderType, PaymentMethod, PaymentStatus } from "@/generated/prisma";
+import { OrderStatus, OrderType, PaymentStatus, Prisma } from "@/generated/prisma";
 
 /**
  * Generate a unique order number: STITCH-XXXXXX
@@ -31,7 +31,7 @@ export async function createReadyMadeOrder(
   userId: string,
   data: CreateReadyMadeOrderInput,
   userName: string,
-  userPhone: string
+  userPhone: string | null
 ) {
   // Pre-validate: fetch address
   const address = await prisma.address.findFirst({
@@ -126,7 +126,7 @@ export async function createReadyMadeOrder(
             imageUrl: variant.imageUrl,
             status: variant.status,
           }
-        : null;
+        : Prisma.DbNull;
 
       itemsData.push({
         productId: item.productId,
@@ -165,7 +165,7 @@ export async function createReadyMadeOrder(
         paymentStatus: PaymentStatus.pending,
         addressId: data.addressId,
         customerNameSnapshot: userName,
-        customerPhoneSnapshot: userPhone,
+        customerPhoneSnapshot: userPhone || address.phone,
         customerAddressSnapshot: addressSnapshot,
         subtotalAmount: subtotal,
         totalAmount: subtotal, // No tax/shipping in MVP
