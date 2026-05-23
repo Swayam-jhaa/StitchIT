@@ -298,6 +298,11 @@ export const adminQuoteUpdateSchema = z.object({
   notes: z.string().optional().nullable(),
 });
 
+export const adminQuoteRejectSchema = z.object({
+  rejectQuote: z.literal(true),
+  reason: z.string().min(1, "Reason is required"),
+});
+
 // ==========================================
 // PAYMENT SCHEMAS
 // ==========================================
@@ -573,6 +578,7 @@ export type LeaveRatingInput = z.infer<typeof leaveRatingSchema>;
 
 export type CreateServiceRequestInput = z.infer<typeof createServiceRequestSchema>;
 export type AdminQuoteUpdateInput = z.infer<typeof adminQuoteUpdateSchema>;
+export type AdminQuoteRejectInput = z.infer<typeof adminQuoteRejectSchema>;
 
 export type CreateStripeIntentInput = z.infer<typeof createStripeIntentSchema>;
 

@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useCart } from "@/components/providers/CartProvider";
+import gsap from "gsap";
 
 function getInitials(name: string) {
   const parts = name.split(" ");
@@ -18,6 +20,33 @@ export function Navbar() {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const { cartCount, setIsDrawerOpen } = useCart();
+  const progressBarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = scrollHeight > 0 ? scrollY / scrollHeight : 0;
+      
+      if (progressBarRef.current) {
+        gsap.to(progressBarRef.current, {
+          scaleX: progress,
+          duration: 0.1,
+          ease: "none",
+          transformOrigin: "left"
+        });
+      }
+
+      setScrolled(scrollY > 20);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const links = [
     { href: "/", label: "Home" },
@@ -36,17 +65,29 @@ export function Navbar() {
 
   return (
     <>
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-stitch-surface/92 backdrop-blur-xl border-b border-stitch-border h-[68px] flex items-center justify-between px-6 md:px-8">
+      <nav 
+        className={`fixed top-0 left-0 right-0 z-50 h-[68px] flex items-center justify-between px-6 md:px-8 transition-all duration-300 ${
+          scrolled 
+            ? "bg-stitch-surface/80 backdrop-blur-xl border-b border-stitch-border/50 shadow-sm" 
+            : "bg-transparent border-b border-transparent"
+        }`}
+      >
+        {/* Progress Bar */}
+        <div 
+          ref={progressBarRef} 
+          className="absolute bottom-0 left-0 h-[2px] bg-stitch-gold w-full origin-left scale-x-0"
+        />
+
         {/* Logo */}
         <Link
           href="/"
-          className="font-heading text-[28px] font-semibold text-stitch-ink tracking-tight"
+          className="font-heading text-[28px] font-semibold text-stitch-ink tracking-tight relative z-10"
         >
           Stitch<span className="text-stitch-gold">IT</span>
         </Link>
 
         {/* Desktop links */}
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden md:flex items-center gap-8 relative z-10">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -63,7 +104,7 @@ export function Navbar() {
         </div>
 
         {/* Desktop auth actions */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-3 relative z-10">
           {isLoading ? (
             <div className="h-10 w-24 rounded-full bg-stitch-cream animate-pulse" />
           ) : isAuthenticated ? (
@@ -91,15 +132,33 @@ export function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 rounded-full border border-stitch-border bg-transparent px-5 py-2.5 text-sm font-medium text-stitch-ink transition-all hover:border-stitch-ink hover:-translate-y-0.5"
+              className={`inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-medium transition-all hover:-translate-y-0.5 ${
+                scrolled ? "border-stitch-border bg-stitch-surface text-stitch-ink hover:border-stitch-ink" : "border-stitch-ink/20 bg-stitch-ink/5 text-stitch-ink hover:border-stitch-ink hover:bg-stitch-ink/10"
+              }`}
             >
               Sign In
             </Link>
           )}
+
+          {/* Cart Icon */}
+          <button
+            onClick={() => setIsDrawerOpen(true)}
+            className="relative p-2 text-stitch-ink hover:text-stitch-gold transition-colors cursor-pointer"
+            aria-label="Open cart"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+            {cartCount > 0 && (
+              <span className="absolute top-0 right-0 w-4 h-4 bg-stitch-gold text-white text-[10px] font-bold flex items-center justify-center rounded-full">
+                {cartCount}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* Mobile Actions & Hamburger */}
-        <div className="flex md:hidden items-center gap-4">
+        <div className="flex md:hidden items-center gap-4 relative z-10">
           {isLoading ? (
             <div className="h-8 w-8 rounded-full bg-stitch-cream animate-pulse" />
           ) : isAuthenticated ? (
@@ -122,11 +181,27 @@ export function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 rounded-full border border-stitch-border px-3 py-1.5 text-xs font-medium text-stitch-ink transition-all"
+              className="inline-flex items-center gap-1.5 rounded-full border border-stitch-border px-3 py-1.5 text-xs font-medium text-stitch-ink transition-all bg-stitch-surface/50"
             >
               Sign In
             </Link>
           )}
+
+          {/* Mobile Cart Icon */}
+          <button
+            onClick={() => setIsDrawerOpen(true)}
+            className="relative p-1.5 text-stitch-ink hover:text-stitch-gold transition-colors cursor-pointer"
+            aria-label="Open cart"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+            {cartCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-stitch-gold text-white text-[10px] font-bold flex items-center justify-center rounded-full">
+                {cartCount}
+              </span>
+            )}
+          </button>
 
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -134,20 +209,20 @@ export function Navbar() {
             aria-label="Toggle menu"
           >
             <span
-              className={`block w-5 h-0.5 bg-stitch-ink transition-transform ${mobileOpen ? "rotate-45 translate-y-2" : ""}`}
+              className={`block w-5 h-0.5 transition-transform ${scrolled || mobileOpen ? "bg-stitch-ink" : "bg-stitch-ink"} ${mobileOpen ? "rotate-45 translate-y-2" : ""}`}
             />
             <span
-              className={`block w-5 h-0.5 bg-stitch-ink transition-opacity ${mobileOpen ? "opacity-0" : ""}`}
+              className={`block w-5 h-0.5 transition-opacity ${scrolled || mobileOpen ? "bg-stitch-ink" : "bg-stitch-ink"} ${mobileOpen ? "opacity-0" : ""}`}
             />
             <span
-              className={`block w-5 h-0.5 bg-stitch-ink transition-transform ${mobileOpen ? "-rotate-45 -translate-y-2" : ""}`}
+              className={`block w-5 h-0.5 transition-transform ${scrolled || mobileOpen ? "bg-stitch-ink" : "bg-stitch-ink"} ${mobileOpen ? "-rotate-45 -translate-y-2" : ""}`}
             />
           </button>
         </div>
 
         {/* Mobile menu */}
         {mobileOpen && (
-          <div className="absolute top-[68px] left-0 right-0 bg-stitch-surface border-b border-stitch-border py-4 px-6 flex flex-col gap-3 md:hidden animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="absolute top-[68px] left-0 right-0 bg-stitch-surface border-b border-stitch-border py-4 px-6 flex flex-col gap-3 md:hidden animate-in fade-in slide-in-from-top-2 duration-200 shadow-xl">
             {links.map((link) => (
               <Link
                 key={link.href}

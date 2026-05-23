@@ -1,8 +1,8 @@
 import { withAdmin } from "@/server/middleware";
 import { successResponse, errorResponse } from "@/lib/utils/api";
 import { handleError } from "@/lib/utils/error";
-import { updateOrderStatusAdmin, updateAlterationQuoteAdmin } from "@/server/admin.queries";
-import { updateOrderStatusSchema, adminQuoteUpdateSchema } from "@/lib/validations/api";
+import { updateOrderStatusAdmin, updateAlterationQuoteAdmin, rejectAlterationQuoteAdmin } from "@/server/admin.queries";
+import { updateOrderStatusSchema, adminQuoteUpdateSchema, adminQuoteRejectSchema } from "@/lib/validations/api";
 
 export const PUT = withAdmin(async (request, auth, routeContext) => {
   try {
@@ -17,6 +17,15 @@ export const PUT = withAdmin(async (request, auth, routeContext) => {
         validated.status,
         auth.user.id,
         validated.reason ?? undefined
+      );
+      return successResponse(updated);
+    } else if ("rejectQuote" in body) {
+      // Alteration quote rejection
+      const validated = adminQuoteRejectSchema.parse(body);
+      const updated = await rejectAlterationQuoteAdmin(
+        id,
+        validated.reason,
+        auth.user.id
       );
       return successResponse(updated);
     } else if ("quoteAmount" in body) {

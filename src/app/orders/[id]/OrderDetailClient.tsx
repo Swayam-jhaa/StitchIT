@@ -113,6 +113,21 @@ const statusLabels: Record<string, string> = {
   quote_rejected: "Quote Rejected",
 };
 
+const ECOMMERCE_STAGES = [
+  { id: "placed", label: "Order Placed" },
+  { id: "processing", label: "Processing" },
+  { id: "shipped", label: "Shipped" },
+  { id: "delivered", label: "Delivered" },
+];
+
+function getStageIndex(status: string) {
+  if (["placed"].includes(status)) return 0;
+  if (["confirmed", "in_progress", "stitching", "quality_check"].includes(status)) return 1;
+  if (["out_for_delivery"].includes(status)) return 2;
+  if (["delivered"].includes(status)) return 3;
+  return -1; // For cancelled or service requests
+}
+
 function loadRazorpayScript(): Promise<boolean> {
   return new Promise((resolve) => {
     if (typeof window !== "undefined" && (window as any).Razorpay) {
@@ -368,6 +383,57 @@ export function OrderDetailClient() {
           </span>
         </div>
 
+        {/* Visual Progress Bar for Ready Made Orders */}
+        {order.orderType === "ready_made" && order.status !== "cancelled" && (
+          <div className="bg-white border border-stitch-border rounded-[20px] p-6 md:p-8 mb-8">
+            <div className="relative">
+              {/* Background Track */}
+              <div className="absolute top-4 left-0 w-full h-1 bg-stitch-cream rounded-full"></div>
+              
+              {/* Progress Track */}
+              <div 
+                className="absolute top-4 left-0 h-1 bg-stitch-gold transition-all duration-1000 ease-in-out rounded-full"
+                style={{ 
+                  width: `${Math.max(0, (getStageIndex(order.status) / (ECOMMERCE_STAGES.length - 1)) * 100)}%` 
+                }}
+              ></div>
+
+              {/* Stages */}
+              <div className="relative flex justify-between">
+                {ECOMMERCE_STAGES.map((stage, idx) => {
+                  const currentStageIdx = getStageIndex(order.status);
+                  const isCompleted = idx <= currentStageIdx;
+                  const isCurrent = idx === currentStageIdx;
+                  
+                  return (
+                    <div key={stage.id} className="flex flex-col items-center group">
+                      <div 
+                        className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold mb-3 z-10 transition-all duration-500 shadow-sm
+                          ${isCompleted 
+                            ? "bg-stitch-gold text-white" 
+                            : "bg-white border-2 border-stitch-cream text-stitch-muted"
+                          }
+                          ${isCurrent ? "ring-4 ring-stitch-gold/20 scale-110" : ""}
+                        `}
+                      >
+                        {isCompleted ? "✓" : idx + 1}
+                      </div>
+                      <div 
+                        className={`text-xs md:text-sm font-medium transition-colors duration-300
+                          ${isCompleted ? "text-stitch-ink" : "text-stitch-muted"}
+                          ${isCurrent ? "font-semibold" : ""}
+                        `}
+                      >
+                        {stage.label}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between gap-4 mb-10">
           <div>
@@ -551,43 +617,81 @@ export function OrderDetailClient() {
             </div>
           )}
 
-        {/* Status timeline */}
-        <div className="bg-white border border-stitch-border rounded-[20px] p-6 md:p-8 mb-8">
-          <h2 className="font-heading text-lg font-medium mb-6">
-            Order Timeline
-          </h2>
-          <div className="space-y-4">
-            {order.statusHistory.map((entry, idx) => (
-              <div key={entry.id} className="flex gap-4">
-                <div className="flex flex-col items-center">
-                  <div
-                    className={`w-3 h-3 rounded-full ${
-                      idx === order.statusHistory.length - 1
-                        ? "bg-stitch-gold"
-                        : "bg-stitch-border"
-                    }`}
-                  />
-                  {idx < order.statusHistory.length - 1 && (
-                    <div className="w-px flex-1 bg-stitch-border mt-1" />
-                  )}
+        {/* Two Column Layout for Timeline and Delivery Info */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+          {/* Status timeline */}
+          <div className="bg-white border border-stitch-border rounded-[20px] p-6 md:p-8">
+            <h2 className="font-heading text-lg font-medium mb-6">
+              Order Timeline
+            </h2>
+            <div className="space-y-4">
+              {order.statusHistory.map((entry, idx) => (
+                <div key={entry.id} className="flex gap-4">
+                  <div className="flex flex-col items-center">
+                    <div
+                      className={`w-3 h-3 rounded-full ${
+                        idx === order.statusHistory.length - 1
+                          ? "bg-stitch-gold"
+                          : "bg-stitch-border"
+                      }`}
+                    />
+                    {idx < order.statusHistory.length - 1 && (
+                      <div className="w-px flex-1 bg-stitch-border mt-1" />
+                    )}
+                  </div>
+                  <div className="pb-4">
+                    <div className="text-sm font-medium">
+                      {statusLabels[entry.newStatus] || entry.newStatus}
+                    </div>
+                    <div className="text-xs text-stitch-muted">
+                      {new Date(entry.createdAt).toLocaleString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                      {entry.changeReason && ` — ${entry.changeReason}`}
+                    </div>
+                  </div>
                 </div>
-                <div className="pb-4">
-                  <div className="text-sm font-medium">
-                    {statusLabels[entry.newStatus] || entry.newStatus}
-                  </div>
-                  <div className="text-xs text-stitch-muted">
-                    {new Date(entry.createdAt).toLocaleString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                    {entry.changeReason && ` — ${entry.changeReason}`}
-                  </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Delivery address */}
+          {order.customerAddressSnapshot && (
+            <div className="bg-white border border-stitch-border rounded-[20px] p-6 md:p-8 h-fit">
+              <h2 className="font-heading text-lg font-medium mb-4 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-stitch-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                Delivery Address
+              </h2>
+              <div className="bg-stitch-cream/30 rounded-xl p-5 border border-stitch-border/50">
+                <p className="font-semibold text-stitch-ink mb-1">{order.customerNameSnapshot}</p>
+                <p className="text-stitch-muted text-sm mb-3 flex items-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                  </svg>
+                  {order.customerPhoneSnapshot}
+                </p>
+                <div className="text-sm text-stitch-muted leading-relaxed">
+                  <p>
+                    {order.customerAddressSnapshot.line1}
+                    {order.customerAddressSnapshot.line2
+                      ? `, ${order.customerAddressSnapshot.line2}`
+                      : ""}
+                  </p>
+                  <p>
+                    {order.customerAddressSnapshot.city},{" "}
+                    {order.customerAddressSnapshot.state} —{" "}
+                    {order.customerAddressSnapshot.pincode}
+                  </p>
                 </div>
               </div>
-            ))}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Order items or Service Request Details */}
@@ -755,29 +859,7 @@ export function OrderDetailClient() {
           )}
         </div>
 
-        {/* Delivery address */}
-        {order.customerAddressSnapshot && (
-          <div className="bg-white border border-stitch-border rounded-[20px] p-6 md:p-8">
-            <h2 className="font-heading text-lg font-medium mb-4">
-              Delivery Address
-            </h2>
-            <div className="text-sm text-stitch-ink">
-              <p className="font-medium">{order.customerNameSnapshot}</p>
-              <p className="text-stitch-muted">{order.customerPhoneSnapshot}</p>
-              <p className="text-stitch-muted mt-1">
-                {order.customerAddressSnapshot.line1}
-                {order.customerAddressSnapshot.line2
-                  ? `, ${order.customerAddressSnapshot.line2}`
-                  : ""}
-              </p>
-              <p className="text-stitch-muted">
-                {order.customerAddressSnapshot.city},{" "}
-                {order.customerAddressSnapshot.state} —{" "}
-                {order.customerAddressSnapshot.pincode}
-              </p>
-            </div>
-          </div>
-        )}
+
       </div>
     </SiteShell>
   );

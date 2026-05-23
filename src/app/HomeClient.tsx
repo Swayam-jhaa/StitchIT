@@ -113,10 +113,22 @@ export function HomeClient({ featuredProducts }: HomeClientProps) {
       animateStats();
     }
 
+    // Parallax effect
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      const parallaxWrappers = document.querySelectorAll('.hero-parallax-wrapper');
+      parallaxWrappers.forEach((wrapper, i) => {
+        const speed = (i + 1) * 0.12;
+        (wrapper as HTMLElement).style.transform = `translateY(${scrollY * speed}px)`;
+      });
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
     return () => {
       if (observer) {
         observer.disconnect();
       }
+      window.removeEventListener('scroll', handleScroll);
     };
   }, []);
 
@@ -192,66 +204,72 @@ export function HomeClient({ featuredProducts }: HomeClientProps) {
         {/* Hero Visual Cards */}
         <div className="relative h-[480px] md:h-[560px] hidden lg:block">
           {/* Card 1 */}
-          <div className="hero-float-card-1 absolute top-0 right-0 w-[320px] bg-white border border-stitch-border rounded-[20px] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.06)] hover:shadow-[0_25px_65px_rgba(139,105,20,0.08)] transition-shadow duration-500 z-20">
-            <div className="w-full h-[200px] bg-gradient-to-br from-stitch-cream to-stitch-gold-light/35 rounded-xl flex items-center justify-center text-5xl mb-4 select-none relative overflow-hidden group">
-              <span className="group-hover:scale-110 transition-transform duration-500 inline-block">👗</span>
-            </div>
-            <div className="flex justify-between items-start mb-2">
-              <div>
-                <span className="inline-flex items-center gap-1.5 bg-stitch-cream border border-stitch-gold-light rounded-full px-3 py-1 text-[11px] font-medium text-stitch-gold-dark select-none">
-                  ✓ Kurti
-                </span>
-                <div className="font-heading text-lg font-medium mt-1 text-stitch-ink">
-                  Anarkali Design
+          <div className="hero-parallax-wrapper" style={{ position: 'absolute', top: 0, right: 0, width: '320px', zIndex: 20 }}>
+            <div className="hero-float-card-1 bg-white border border-stitch-border rounded-[20px] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.06)] hover:shadow-[0_25px_65px_rgba(139,105,20,0.08)] transition-shadow duration-500">
+              <div className="w-full h-[200px] bg-gradient-to-br from-stitch-cream to-stitch-gold-light/35 rounded-xl flex items-center justify-center text-5xl mb-4 select-none relative overflow-hidden group">
+                <span className="group-hover:scale-110 transition-transform duration-500 inline-block">👗</span>
+              </div>
+              <div className="flex justify-between items-start mb-2">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 bg-stitch-cream border border-stitch-gold-light rounded-full px-3 py-1 text-[11px] font-medium text-stitch-gold-dark select-none">
+                    ✓ Kurti
+                  </span>
+                  <div className="font-heading text-lg font-medium mt-1 text-stitch-ink">
+                    Anarkali Design
+                  </div>
+                </div>
+                <div className="text-sm font-semibold text-stitch-gold-dark">
+                  ₹1,200
                 </div>
               </div>
-              <div className="text-sm font-semibold text-stitch-gold-dark">
-                ₹1,200
+              <div className="text-xs text-stitch-muted">
+                Tailoring in Progress
               </div>
-            </div>
-            <div className="text-xs text-stitch-muted">
-              Tailoring in Progress
-            </div>
-            <div className="h-1.5 bg-stitch-border rounded-full overflow-hidden mt-2.5">
-              <div className="h-full bg-stitch-gold rounded-full w-[68%]" />
-            </div>
-            <div className="flex justify-between mt-1.5 text-[11px] text-stitch-muted">
-              <span>Measurement ✓</span>
-              <span>68% done</span>
+              <div className="h-1.5 bg-stitch-border rounded-full overflow-hidden mt-2.5">
+                <div className="h-full bg-stitch-gold rounded-full w-[68%]" />
+              </div>
+              <div className="flex justify-between mt-1.5 text-[11px] text-stitch-muted">
+                <span>Measurement ✓</span>
+                <span>68% done</span>
+              </div>
             </div>
           </div>
 
           {/* Card 2 */}
-          <div className="hero-float-card-2 absolute bottom-20 left-0 w-[240px] bg-white border border-stitch-border rounded-[20px] p-5 shadow-[0_20px_60px_rgba(0,0,0,0.06)] hover:shadow-[0_25px_65px_rgba(139,105,20,0.06)] transition-shadow duration-500 z-10">
-            <div className="text-2xl mb-3 select-none">📐</div>
-            <div className="text-sm font-medium mb-1.5 text-stitch-ink">
-              Smart Measurements
-            </div>
-            <div className="text-xs text-stitch-muted mb-3">
-              Perfectly fitted, every time
-            </div>
-            <div className="flex gap-1 flex-wrap">
-              {["Chest: 36\"", "Length: 48\"", "Sleeve: 24\""].map(
-                (chip, i) => (
-                  <span
-                    key={i}
-                    className="inline-flex items-center bg-stitch-cream border border-stitch-border rounded-full px-3 py-1 text-xs font-medium text-stitch-ink2 select-none"
-                  >
-                    {chip}
-                  </span>
-                )
-              )}
+          <div className="hero-parallax-wrapper" style={{ position: 'absolute', bottom: '80px', left: 0, width: '240px', zIndex: 10 }}>
+            <div className="hero-float-card-2 bg-white border border-stitch-border rounded-[20px] p-5 shadow-[0_20px_60px_rgba(0,0,0,0.06)] hover:shadow-[0_25px_65px_rgba(139,105,20,0.06)] transition-shadow duration-500">
+              <div className="text-2xl mb-3 select-none">📐</div>
+              <div className="text-sm font-medium mb-1.5 text-stitch-ink">
+                Smart Measurements
+              </div>
+              <div className="text-xs text-stitch-muted mb-3">
+                Perfectly fitted, every time
+              </div>
+              <div className="flex gap-1 flex-wrap">
+                {["Chest: 36\"", "Length: 48\"", "Sleeve: 24\""].map(
+                  (chip, i) => (
+                    <span
+                      key={i}
+                      className="inline-flex items-center bg-stitch-cream border border-stitch-border rounded-full px-3 py-1 text-xs font-medium text-stitch-ink2 select-none"
+                    >
+                      {chip}
+                    </span>
+                  )
+                )}
+              </div>
             </div>
           </div>
 
           {/* Card 3 */}
-          <div className="hero-float-card-3 absolute top-[200px] left-[60px] bg-stitch-ink text-white rounded-xl p-4 px-5 shadow-lg select-none border border-stitch-ink2 z-30">
-            <div className="text-[11px] text-white/50 mb-1 tracking-wider uppercase">DELIVERY</div>
-            <div className="text-[15px] font-semibold text-stitch-gold-light">
-              Pay After Delivery 📦
-            </div>
-            <div className="text-[11px] text-white/50 mt-0.5">
-              Zero upfront cost
+          <div className="hero-parallax-wrapper" style={{ position: 'absolute', top: '200px', left: '60px', zIndex: 30 }}>
+            <div className="hero-float-card-3 bg-stitch-ink text-white rounded-xl p-4 px-5 shadow-lg select-none border border-stitch-ink2">
+              <div className="text-[11px] text-white/50 mb-1 tracking-wider uppercase">DELIVERY</div>
+              <div className="text-[15px] font-semibold text-stitch-gold-light">
+                Pay After Delivery 📦
+              </div>
+              <div className="text-[11px] text-white/50 mt-0.5">
+                Zero upfront cost
+              </div>
             </div>
           </div>
         </div>

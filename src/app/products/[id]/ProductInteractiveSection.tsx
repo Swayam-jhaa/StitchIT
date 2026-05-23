@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useCart } from "@/components/providers/CartProvider";
 import { toast } from "sonner";
 import Link from "next/link";
 import { MeasurementForm } from "@/components/measurements/MeasurementForm";
@@ -54,6 +55,7 @@ interface Props {
 export function ProductInteractiveSection({ product }: Props) {
   const router = useRouter();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { addToCart } = useCart();
   
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(
     product.variants[0] ?? null
@@ -137,11 +139,8 @@ export function ProductInteractiveSection({ product }: Props) {
       measurementProfileId: selectedProfileId || null,
     };
 
-    // Store in cart (overwrite since checkout is single-item checkout for simplicity)
-    localStorage.setItem("stitchit_cart", JSON.stringify([cartItem]));
-    
-    // Redirect to checkout
-    router.push("/checkout");
+    // Add to global cart context
+    addToCart(cartItem);
   }
 
   return (
@@ -352,7 +351,7 @@ export function ProductInteractiveSection({ product }: Props) {
             ? "Log In to Order"
             : product.template && !selectedProfileId
               ? "Select Measurements First"
-              : `Order Now · ₹${totalPrice.toLocaleString("en-IN")}`}
+              : `Add to Cart · ₹${totalPrice.toLocaleString("en-IN")}`}
         </button>
       </div>
 

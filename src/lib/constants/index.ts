@@ -66,7 +66,6 @@ export const AUTH = {
   OTP_MAX_ATTEMPTS: 5,
   SESSION_EXPIRY_MS: 30 * 24 * 60 * 60 * 1000, // 30 days
   SESSION_COOKIE_NAME: "stitchit_session",
-  MOCK_OTP: "123456",
 } as const;
 
 /**

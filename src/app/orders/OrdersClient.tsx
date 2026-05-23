@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { SiteShell } from "@/components/layout/SiteShell";
 import { toast } from "sonner";
+import { animate, stagger } from "animejs";
 
 interface OrderItem {
   id: string;
@@ -37,6 +38,10 @@ const statusColors: Record<string, string> = {
   out_for_delivery: "bg-sky-50 text-sky-700 border-sky-200",
   delivered: "bg-green-50 text-green-700 border-green-200",
   cancelled: "bg-red-50 text-red-700 border-red-200",
+  quote_pending: "bg-orange-50 text-orange-700 border-orange-200",
+  quote_shared: "bg-stitch-gold/10 text-stitch-gold-dark border-stitch-gold/30",
+  quote_approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  quote_rejected: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
 const statusLabels: Record<string, string> = {
@@ -48,6 +53,10 @@ const statusLabels: Record<string, string> = {
   out_for_delivery: "Out for Delivery",
   delivered: "Delivered",
   cancelled: "Cancelled",
+  quote_pending: "Quote Pending",
+  quote_shared: "Quote Shared (Action Required)",
+  quote_approved: "Quote Approved",
+  quote_rejected: "Quote Rejected",
 };
 
 export function OrdersClient() {
@@ -56,6 +65,7 @@ export function OrdersClient() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>("");
+  const listRef = useRef<HTMLDivElement>(null);
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
@@ -81,6 +91,18 @@ export function OrdersClient() {
     }
     if (isAuthenticated) fetchOrders();
   }, [isAuthenticated, authLoading, router, fetchOrders]);
+
+  useEffect(() => {
+    if (!loading && orders.length > 0 && listRef.current) {
+      animate('.order-card', {
+        translateY: [20, 0],
+        opacity: [0, 1],
+        duration: 800,
+        delay: stagger(100),
+        easing: 'easeOutQuint'
+      });
+    }
+  }, [loading, orders]);
 
   if (authLoading) {
     return (
@@ -160,12 +182,12 @@ export function OrdersClient() {
             </Link>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-4" ref={listRef}>
             {orders.map((order) => (
               <Link
                 key={order.id}
                 href={`/orders/${order.id}`}
-                className="block bg-white border border-stitch-border rounded-[20px] p-6 transition-all hover:-translate-y-0.5 hover:shadow-[0_20px_40px_rgba(0,0,0,0.06)] group"
+                className="order-card block bg-white border border-stitch-border rounded-[20px] p-6 transition-all hover:-translate-y-0.5 hover:shadow-[0_20px_40px_rgba(0,0,0,0.06)] group opacity-0"
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
@@ -186,14 +208,20 @@ export function OrdersClient() {
                           {statusLabels[order.status] || order.status}
                         </span>
                       </div>
-                      <div className="text-sm text-stitch-muted">
-                        {order.items.length} item
-                        {order.items.length > 1 ? "s" : ""} ·{" "}
-                        {order.items
-                          .map((i) => i.product.name)
-                          .join(", ")
-                          .slice(0, 60)}
-                      </div>
+                      {order.orderType === "ready_made" ? (
+                        <div className="text-sm text-stitch-muted">
+                          {order.items.length} item
+                          {order.items.length > 1 ? "s" : ""} ·{" "}
+                          {order.items
+                            .map((i) => i.product.name)
+                            .join(", ")
+                            .slice(0, 60)}
+                        </div>
+                      ) : (
+                        <div className="text-sm font-medium text-stitch-ink">
+                          {order.orderType === "alteration" ? "🧵 Alteration Service" : "🔧 Repair Service"}
+                        </div>
+                      )}
                       <div className="text-xs text-stitch-muted mt-0.5">
                         {new Date(order.createdAt).toLocaleDateString("en-IN", {
                           day: "numeric",
@@ -206,12 +234,20 @@ export function OrdersClient() {
                   </div>
 
                   <div className="flex items-center gap-4">
-                    <span className="font-heading text-xl font-semibold text-stitch-ink">
-                      ₹{order.totalAmount.toLocaleString("en-IN")}
-                    </span>
-                    <span className="text-stitch-muted group-hover:text-stitch-ink transition-colors text-lg">
-                      →
-                    </span>
+                    {order.status === "quote_shared" ? (
+                      <div className="bg-stitch-gold text-white text-xs font-semibold px-4 py-2 rounded-full whitespace-nowrap group-hover:bg-stitch-gold-dark transition-colors shadow-sm">
+                        View & Pay Quote
+                      </div>
+                    ) : (
+                      <>
+                        <span className="font-heading text-xl font-semibold text-stitch-ink">
+                          ₹{order.totalAmount.toLocaleString("en-IN")}
+                        </span>
+                        <span className="text-stitch-muted group-hover:text-stitch-ink transition-colors text-lg">
+                          →
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
               </Link>

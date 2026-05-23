@@ -3,24 +3,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useCart } from "@/components/providers/CartProvider";
 import { SiteShell } from "@/components/layout/SiteShell";
 import { AddressForm } from "@/components/checkout/AddressForm";
 import { AnimatedContainer } from "@/components/ui/AnimatedContainer";
 import { animate } from "animejs";
 import { toast } from "sonner";
-
-interface CartItem {
-  productId: string;
-  name: string;
-  slug: string;
-  image?: string;
-  variantId?: string | null;
-  variantName?: string;
-  colorName?: string;
-  quantity: number;
-  unitPrice: number;
-  measurementProfileId?: string | null;
-}
+import { SafeImage } from "@/components/ui/SafeImage";
 
 interface Address {
   id: string;
@@ -56,8 +45,8 @@ export function CheckoutClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { cart, removeFromCart, cartTotal, clearCart } = useCart();
 
-  const [cart, setCart] = useState<CartItem[]>([]);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("cod");
@@ -88,18 +77,6 @@ export function CheckoutClient() {
 
   // Detect if returning from cancelled Stripe checkout
   const cancelled = searchParams.get("cancelled");
-
-  // Load cart from localStorage
-  useEffect(() => {
-    const stored = localStorage.getItem("stitchit_cart");
-    if (stored) {
-      try {
-        setCart(JSON.parse(stored));
-      } catch {
-        setCart([]);
-      }
-    }
-  }, []);
 
   // Load addresses
   const fetchAddresses = useCallback(async () => {
@@ -140,17 +117,6 @@ export function CheckoutClient() {
       toast.error("Payment was cancelled. You can try again.");
     }
   }, [cancelled]);
-
-  const subtotal = cart.reduce(
-    (sum, item) => sum + item.unitPrice * item.quantity,
-    0
-  );
-
-  function removeItem(productId: string) {
-    const newCart = cart.filter((c) => c.productId !== productId);
-    setCart(newCart);
-    localStorage.setItem("stitchit_cart", JSON.stringify(newCart));
-  }
 
   async function handlePlaceOrder() {
     if (!selectedAddress) {
@@ -216,9 +182,8 @@ export function CheckoutClient() {
                 const verifyData = await verifyRes.json();
 
                 if (verifyRes.ok && verifyData.success) {
-                  // Clear cart only on successful payment
-                  localStorage.removeItem("stitchit_cart");
-                  setCart([]);
+                  // Clear global cart
+                  clearCart();
                   toast.success("Payment successful!");
                   router.push(
                     `/checkout/success?orderId=${data.data.id}&orderNumber=${data.data.orderNumber}`
@@ -254,8 +219,7 @@ export function CheckoutClient() {
           rzp.open();
         } else {
           // COD — clear cart and go to success page
-          localStorage.removeItem("stitchit_cart");
-          setCart([]);
+          clearCart();
           router.push(
             `/checkout/success?orderId=${data.data.id}&orderNumber=${data.data.orderNumber}`
           );
@@ -477,8 +441,12 @@ export function CheckoutClient() {
                         key={item.productId}
                         className="flex gap-3 pb-4 border-b border-stitch-border last:border-0"
                       >
-                        <div className="w-16 h-16 bg-stitch-cream rounded-xl flex items-center justify-center text-2xl shrink-0">
-                          👗
+                        <div className="w-16 h-16 bg-stitch-cream rounded-xl flex items-center justify-center text-2xl shrink-0 relative overflow-hidden">
+                          {item.image ? (
+                            <SafeImage src={item.image} alt={item.name} fill className="object-cover" />
+                          ) : (
+                            "👗"
+                          )}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-medium truncate">
@@ -503,7 +471,7 @@ export function CheckoutClient() {
                           </div>
                         </div>
                         <button
-                          onClick={() => removeItem(item.productId)}
+                          onClick={() => removeFromCart(item.productId)}
                           className="text-stitch-muted hover:text-stitch-rose text-xs cursor-pointer shrink-0 self-start"
                         >
                           ✕
@@ -515,7 +483,7 @@ export function CheckoutClient() {
                   <div className="space-y-2 text-sm border-t border-stitch-border pt-4 mb-6">
                     <div className="flex justify-between">
                       <span className="text-stitch-muted">Subtotal</span>
-                      <span>₹{subtotal.toLocaleString("en-IN")}</span>
+                      <span>₹{cartTotal.toLocaleString("en-IN")}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-stitch-muted">Shipping</span>
@@ -524,7 +492,7 @@ export function CheckoutClient() {
                     <div className="flex justify-between pt-3 border-t border-stitch-border text-base font-semibold">
                       <span>Total</span>
                       <span className="text-stitch-gold-dark">
-                        ₹{subtotal.toLocaleString("en-IN")}
+                        ₹{cartTotal.toLocaleString("en-IN")}
                       </span>
                     </div>
                   </div>
@@ -541,7 +509,7 @@ export function CheckoutClient() {
                       </span>
                     ) : paymentMethod === "razorpay" ? (
                       "Pay ₹" +
-                      subtotal.toLocaleString("en-IN") +
+                      cartTotal.toLocaleString("en-IN") +
                       " with Razorpay"
                     ) : (
                       "Place Order — Cash on Delivery"

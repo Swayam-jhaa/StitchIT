@@ -25,6 +25,7 @@ export function SafeImage({
   sizes,
 }: SafeImageProps) {
   const [hasError, setHasError] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   // Fallback visual display for missing or broken images
   if (!src || hasError) {
@@ -47,32 +48,41 @@ export function SafeImage({
 
   const isExternal = src.startsWith("http://") || src.startsWith("https://");
 
+  const shimmerClass = isLoading ? "animate-pulse bg-stitch-cream/50" : "";
+
   if (isExternal) {
     // External images use the standard HTML <img> element to bypass Next.js hostname checks
     return (
       <img
         src={src}
         alt={alt}
-        className={`${className} ${fill ? "absolute inset-0 w-full h-full object-cover" : ""}`}
+        className={`${className} ${shimmerClass} transition-opacity duration-500 ${isLoading ? 'opacity-0' : 'opacity-100'} ${fill ? "absolute inset-0 w-full h-full object-cover" : ""}`}
         width={!fill ? width : undefined}
         height={!fill ? height : undefined}
         onError={() => setHasError(true)}
+        onLoad={() => setIsLoading(false)}
       />
     );
   }
 
   // Relative path images leverage Next.js Image component for full responsive optimization
   return (
-    <Image
-      src={src}
-      alt={alt}
-      className={className}
-      fill={fill}
-      width={width}
-      height={height}
-      priority={priority}
-      sizes={sizes}
-      onError={() => setHasError(true)}
-    />
+    <div className={`relative overflow-hidden ${fill ? "absolute inset-0 w-full h-full" : ""}`}>
+      {isLoading && (
+        <div className={`absolute inset-0 bg-stitch-cream/80 animate-pulse ${className}`} style={{ borderRadius: 'inherit' }} />
+      )}
+      <Image
+        src={src}
+        alt={alt}
+        className={`${className} transition-opacity duration-500 ${isLoading ? 'opacity-0' : 'opacity-100'}`}
+        fill={fill}
+        width={width}
+        height={height}
+        priority={priority}
+        sizes={sizes}
+        onError={() => setHasError(true)}
+        onLoad={() => setIsLoading(false)}
+      />
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { OrderStatus, PaymentStatus, OrderType, PricingType, DeliveryRuleType, ProductStatus, MeasurementUnit, MeasurementFieldType, PaymentMethod } from "@/generated/prisma";
+import AdminAlterationsTab from "./AdminAlterationsTab";
 
 interface UserSnapshot {
   id: string;
@@ -64,6 +65,7 @@ interface OrderServiceInfo {
   clientQuoteNotes: string | null;
   quoteSharedAt: string | null;
   quoteApprovedAt: string | null;
+  quoteRejectedAt: string | null;
   photos: OrderServicePhoto[];
 }
 
@@ -87,7 +89,7 @@ interface PaymentInfo {
   createdAt: string;
 }
 
-interface AdminOrder {
+export interface AdminOrder {
   id: string;
   orderNumber: string;
   userId: string;
@@ -188,7 +190,7 @@ interface AdminDashboardClientProps {
   categories: { id: string; name: string }[];
 }
 
-type TabType = "orders" | "products" | "templates" | "logs";
+type TabType = "orders" | "products" | "templates" | "logs" | "alterations";
 
 function generateTempId() {
   return Math.random().toString();
@@ -784,7 +786,7 @@ export default function AdminDashboardClient({
     <div className="space-y-6 font-sans">
       {/* Tab Navigation */}
       <div className="flex border-b border-neutral-900 overflow-x-auto pb-px">
-        {(["orders", "products", "templates", "logs"] as TabType[]).map((tab) => (
+        {(["orders", "products", "templates", "logs", "alterations"] as TabType[]).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -1906,6 +1908,15 @@ export default function AdminDashboardClient({
             </form>
           </div>
         </div>
+      )}
+      {activeTab === "alterations" && (
+        <AdminAlterationsTab 
+          orders={orders} 
+          onUpdateOrder={(updatedOrder) => {
+            setOrders((prev) => prev.map((o) => (o.id === updatedOrder.id ? updatedOrder : o)));
+            refreshLogs();
+          }} 
+        />
       )}
     </div>
   );

@@ -283,6 +283,78 @@ export async function updateAlterationQuoteAdmin(
   });
 }
 
+export async function rejectAlterationQuoteAdmin(
+  orderId: string,
+  reason: string,
+  changedByUserId: string
+) {
+  return prisma.$transaction(async (tx) => {
+    // 1. Fetch current order & its serviceRequest
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      include: { serviceRequest: true },
+    });
+
+    if (!order) {
+      throw new AppError("Order not found", "NOT_FOUND", 404);
+    }
+
+    if (!order.serviceRequest) {
+      throw new AppError(
+        "Order does not have a linked alteration/repair request",
+        "VALIDATION_ERROR",
+        400
+      );
+    }
+
+    const previousStatus = order.status;
+    const newStatus = OrderStatus.quote_rejected;
+
+    // 2. Update service request details
+    await tx.orderServiceRequest.update({
+      where: { id: order.serviceRequest.id },
+      data: {
+        quoteRejectedAt: new Date(),
+      },
+    });
+
+    // 3. Update order status
+    const updatedOrder = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: newStatus,
+      },
+    });
+
+    // 4. Create OrderStatusHistory record
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId,
+        previousStatus,
+        newStatus,
+        changedBy: changedByUserId,
+        changeReason: reason || "Alteration quote rejected",
+      },
+    });
+
+    // 5. Create ActivityLog record
+    await tx.activityLog.create({
+      data: {
+        actorUserId: changedByUserId,
+        action: `REJECT_ALTERATION_QUOTE`,
+        entityType: "Order",
+        entityId: orderId,
+        metadataJson: {
+          orderNumber: order.orderNumber,
+          reason,
+        },
+      },
+    });
+
+    return updatedOrder;
+  });
+}
+
 export async function getAdminProducts() {
   const products = await prisma.product.findMany({
     where: { deletedAt: null },

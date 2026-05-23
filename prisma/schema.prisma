@@ -672,6 +672,7 @@ model OrderServiceRequest {
   clientQuoteNotes  String?   @map("client_quote_notes")
   quoteSharedAt     DateTime? @map("quote_shared_at") @db.Timestamptz
   quoteApprovedAt   DateTime? @map("quote_approved_at") @db.Timestamptz
+  quoteRejectedAt   DateTime? @map("quote_rejected_at") @db.Timestamptz
   whatsappThreadUrl String?   @map("whatsapp_thread_url")
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz

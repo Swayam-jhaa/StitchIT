@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { SiteShell } from "@/components/layout/SiteShell";
@@ -66,12 +66,17 @@ export function MeasurementsClient() {
     }
   }, []);
 
+  const hasFetched = useRef(false);
+
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
       router.push("/login");
       return;
     }
-    if (isAuthenticated) fetchData();
+    if (isAuthenticated && !hasFetched.current) {
+      hasFetched.current = true;
+      fetchData();
+    }
   }, [isAuthenticated, authLoading, router, fetchData]);
 
   async function handleDelete(profileId: string) {

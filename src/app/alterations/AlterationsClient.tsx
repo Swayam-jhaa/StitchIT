@@ -144,12 +144,13 @@ export function AlterationsClient() {
         if (data.success) {
           setAddresses(data.data);
           // Auto-select default address if none is currently selected
-          const defaultAddr = data.data.find((a: Address) => a.isDefault);
-          if (defaultAddr && !selectedAddress) {
-            setSelectedAddress(defaultAddr.id);
-          } else if (data.data.length > 0 && !selectedAddress) {
-            setSelectedAddress(data.data[0].id);
-          }
+          setSelectedAddress((prev) => {
+            if (prev) return prev;
+            const defaultAddr = data.data.find((a: Address) => a.isDefault);
+            if (defaultAddr) return defaultAddr.id;
+            if (data.data.length > 0) return data.data[0].id;
+            return null;
+          });
         }
       }
     } catch {
@@ -157,7 +158,9 @@ export function AlterationsClient() {
     } finally {
       setAddressesLoading(false);
     }
-  }, [selectedAddress]);
+  }, []);
+
+  const hasFetchedAddresses = useRef(false);
 
   // Auth Protection and address loading
   useEffect(() => {
@@ -166,7 +169,8 @@ export function AlterationsClient() {
       router.push(`/login?redirect=/alterations`);
       return;
     }
-    if (isAuthenticated) {
+    if (isAuthenticated && !hasFetchedAddresses.current) {
+      hasFetchedAddresses.current = true;
       fetchAddresses();
     }
   }, [isAuthenticated, authLoading, router, fetchAddresses]);
@@ -406,7 +410,7 @@ export function AlterationsClient() {
             </div>
           </AnimatedContainer>
 
-          <form onSubmit={handleSubmit} className="space-y-8">
+          <div className="space-y-8">
             {/* 1. Service Type Card Selection */}
             <AnimatedContainer type="fade-up" delay={200} triggerOnScroll={false}>
               <div className="bg-white border border-stitch-border rounded-2xl p-6 shadow-xs">
@@ -694,7 +698,8 @@ export function AlterationsClient() {
                 </div>
 
                 <button
-                  type="submit"
+                  type="button"
+                  onClick={handleSubmit}
                   id="submit-service-request"
                   disabled={!isFormValid || submitting}
                   className="w-full sm:w-auto rounded-full bg-stitch-ink text-white px-8 py-3 text-sm font-semibold tracking-wide transition-all duration-200 hover:bg-stitch-gold hover:text-stitch-ink disabled:opacity-40 disabled:hover:bg-stitch-ink disabled:hover:text-white disabled:cursor-not-allowed cursor-pointer shadow-xs flex items-center justify-center gap-2"
@@ -710,7 +715,7 @@ export function AlterationsClient() {
                 </button>
               </div>
             </AnimatedContainer>
-          </form>
+          </div>
         </div>
       </div>
     </SiteShell>
