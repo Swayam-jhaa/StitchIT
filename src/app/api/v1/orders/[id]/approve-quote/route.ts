@@ -25,6 +25,7 @@ export const POST = withAuth(async (request, auth, routeContext) => {
       },
       include: {
         serviceRequest: true,
+        customDesignRequest: true,
       },
     });
 
@@ -32,8 +33,8 @@ export const POST = withAuth(async (request, auth, routeContext) => {
       throw new AppError("Order not found", "NOT_FOUND", 404);
     }
 
-    if (!order.serviceRequest) {
-      throw new AppError("Order is not a service request", "VALIDATION_ERROR", 400);
+    if (!order.serviceRequest && !order.customDesignRequest) {
+      throw new AppError("Order is not a quote-based request", "VALIDATION_ERROR", 400);
     }
 
     if (order.status !== OrderStatus.quote_shared) {
@@ -48,14 +49,23 @@ export const POST = withAuth(async (request, auth, routeContext) => {
 
     if (parsed.paymentMethod === "cod") {
       const updatedOrder = await prisma.$transaction(async (tx) => {
-        // Update service request
-        await tx.orderServiceRequest.update({
-          where: { id: order.serviceRequest!.id },
-          data: {
-            clientAccepted: true,
-            quoteApprovedAt: new Date(),
-          },
-        });
+        // Update service request or custom design request
+        if (order.customDesignRequest) {
+          await tx.customDesignRequest.update({
+            where: { id: order.customDesignRequest.id },
+            data: {
+              quoteApprovedAt: new Date(),
+            },
+          });
+        } else if (order.serviceRequest) {
+          await tx.orderServiceRequest.update({
+            where: { id: order.serviceRequest.id },
+            data: {
+              clientAccepted: true,
+              quoteApprovedAt: new Date(),
+            },
+          });
+        }
 
         // Update order status & method
         const orderUpdated = await tx.order.update({

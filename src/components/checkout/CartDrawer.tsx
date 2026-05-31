@@ -106,6 +106,16 @@ export function CartDrawer() {
                           {item.variantName} {item.colorName ? `· ${item.colorName}` : ""}
                         </p>
                       )}
+                      {item.templateId && !item.measurementProfileId && (
+                        <div className="inline-flex items-center gap-1 bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold px-2 py-0.5 rounded-md mt-1">
+                          <span>📐 Requires Measurements</span>
+                        </div>
+                      )}
+                      {item.templateId && item.measurementProfileId && (
+                        <div className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold px-2 py-0.5 rounded-md mt-1">
+                          <span>📐 Fitted</span>
+                        </div>
+                      )}
                     </div>
                     <button
                       onClick={() => removeFromCart(item.productId)}

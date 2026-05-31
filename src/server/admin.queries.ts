@@ -58,6 +58,25 @@ export async function getAdminOrders() {
           },
         },
       },
+      customDesignRequest: {
+        include: {
+          measurementProfile: {
+            include: {
+              values: true,
+            },
+          },
+          photos: {
+            include: {
+              mediaAsset: {
+                select: {
+                  id: true,
+                  publicUrl: true,
+                },
+              },
+            },
+          },
+        },
+      },
       payments: {
         orderBy: { createdAt: "desc" },
       },
@@ -97,6 +116,24 @@ export async function getAdminOrders() {
           ...o.serviceRequest,
           clientQuoteAmount: toNum(o.serviceRequest.clientQuoteAmount),
           photos: o.serviceRequest.photos.map((p) => ({
+            ...p,
+            mediaAsset: p.mediaAsset,
+          })),
+        }
+      : null,
+    customDesignRequest: o.customDesignRequest
+      ? {
+          ...o.customDesignRequest,
+          measurementProfile: o.customDesignRequest.measurementProfile
+            ? {
+                ...o.customDesignRequest.measurementProfile,
+                values: o.customDesignRequest.measurementProfile.values.map((v) => ({
+                  ...v,
+                  valueNumber: toNum(v.valueNumber),
+                })),
+              }
+            : null,
+          photos: o.customDesignRequest.photos.map((p) => ({
             ...p,
             mediaAsset: p.mediaAsset,
           })),
@@ -342,6 +379,156 @@ export async function rejectAlterationQuoteAdmin(
       data: {
         actorUserId: changedByUserId,
         action: `REJECT_ALTERATION_QUOTE`,
+        entityType: "Order",
+        entityId: orderId,
+        metadataJson: {
+          orderNumber: order.orderNumber,
+          reason,
+        },
+      },
+    });
+
+    return updatedOrder;
+  });
+}
+
+export async function updateCustomDesignQuoteAdmin(
+  orderId: string,
+  quoteAmount: number,
+  notes: string | null,
+  changedByUserId: string
+) {
+  return prisma.$transaction(async (tx) => {
+    // 1. Fetch current order & its customDesignRequest
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      include: { customDesignRequest: true },
+    });
+
+    if (!order) {
+      throw new AppError("Order not found", "NOT_FOUND", 404);
+    }
+
+    if (!order.customDesignRequest) {
+      throw new AppError(
+        "Order does not have a linked custom design request",
+        "VALIDATION_ERROR",
+        400
+      );
+    }
+
+    const previousStatus = order.status;
+    const newStatus = OrderStatus.quote_shared;
+
+    // 2. Update custom design request details
+    await tx.customDesignRequest.update({
+      where: { id: order.customDesignRequest.id },
+      data: {
+        clientQuoteAmount: new Prisma.Decimal(quoteAmount),
+        clientQuoteNotes: notes,
+        quoteSharedAt: new Date(),
+      },
+    });
+
+    // 3. Update order status to quote_shared, and update order totalAmount / subtotalAmount to quoteAmount
+    const updatedOrder = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: newStatus,
+        subtotalAmount: new Prisma.Decimal(quoteAmount),
+        totalAmount: new Prisma.Decimal(quoteAmount),
+      },
+    });
+
+    // 4. Create OrderStatusHistory record
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId,
+        previousStatus,
+        newStatus,
+        changedBy: changedByUserId,
+        changeReason: `Custom design quote shared: INR ${quoteAmount}`,
+      },
+    });
+
+    // 5. Create ActivityLog record
+    await tx.activityLog.create({
+      data: {
+        actorUserId: changedByUserId,
+        action: `SHARE_CUSTOM_DESIGN_QUOTE`,
+        entityType: "Order",
+        entityId: orderId,
+        metadataJson: {
+          orderNumber: order.orderNumber,
+          quoteAmount,
+          notes,
+        },
+      },
+    });
+
+    return updatedOrder;
+  });
+}
+
+export async function rejectCustomDesignQuoteAdmin(
+  orderId: string,
+  reason: string,
+  changedByUserId: string
+) {
+  return prisma.$transaction(async (tx) => {
+    // 1. Fetch current order & its customDesignRequest
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      include: { customDesignRequest: true },
+    });
+
+    if (!order) {
+      throw new AppError("Order not found", "NOT_FOUND", 404);
+    }
+
+    if (!order.customDesignRequest) {
+      throw new AppError(
+        "Order does not have a linked custom design request",
+        "VALIDATION_ERROR",
+        400
+      );
+    }
+
+    const previousStatus = order.status;
+    const newStatus = OrderStatus.quote_rejected;
+
+    // 2. Update custom design request details
+    await tx.customDesignRequest.update({
+      where: { id: order.customDesignRequest.id },
+      data: {
+        quoteRejectedAt: new Date(),
+      },
+    });
+
+    // 3. Update order status
+    const updatedOrder = await tx.order.update({
+      where: { id: orderId },
+      data: {
+        status: newStatus,
+      },
+    });
+
+    // 4. Create OrderStatusHistory record
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId,
+        previousStatus,
+        newStatus,
+        changedBy: changedByUserId,
+        changeReason: reason || "Custom design quote rejected",
+      },
+    });
+
+    // 5. Create ActivityLog record
+    await tx.activityLog.create({
+      data: {
+        actorUserId: changedByUserId,
+        action: `REJECT_CUSTOM_DESIGN_QUOTE`,
         entityType: "Order",
         entityId: orderId,
         metadataJson: {

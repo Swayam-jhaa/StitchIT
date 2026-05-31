@@ -74,6 +74,7 @@ enum MediaEntityType {
   faq
   site_setting
   order_request
+  custom_design_request
 
   @@map("media_entity_type")
 }
@@ -121,6 +122,7 @@ enum OrderType {
   ready_made
   alteration
   repair
+  custom_design
 
   @@map("order_type")
 }
@@ -256,6 +258,7 @@ model User {
   updatedFaqs              Faq[]                     @relation("UpdatedFaqs")
   testimonials             Testimonial[]
   activityLogs             ActivityLog[]
+  userReferral             UserReferral?
 
   @@index([roleId])
   @@index([status])
@@ -427,6 +430,7 @@ model UserMeasurementProfile {
   template MeasurementTemplate @relation(fields: [templateId], references: [id])
   values   UserMeasurementProfileValue[]
   orderItemMeasurementValues OrderItemMeasurementValue[]
+  customDesignRequests CustomDesignRequest[]
 
   @@index([userId])
   @@index([templateId])
@@ -554,6 +558,7 @@ model MediaAsset {
 
   uploadedByUser               User?                      @relation(fields: [uploadedBy], references: [id])
   orderServiceRequestPhotos    OrderServiceRequestPhoto[]
+  customDesignRequestPhotos    CustomDesignRequestPhoto[]
   desktopBanners               Banner[]                   @relation("DesktopBanners")
   mobileBanners                Banner[]                   @relation("MobileBanners")
 
@@ -599,6 +604,7 @@ model Order {
   address              Address?              @relation(fields: [addressId], references: [id])
   items                OrderItem[]
   serviceRequest       OrderServiceRequest?
+  customDesignRequest  CustomDesignRequest?
   statusHistory        OrderStatusHistory[]
   payments             Payment[]
   refunds              Refund[]
@@ -943,4 +949,72 @@ model RazorpayWebhookEvent {
   @@index([relatedOrderId])
   @@index([relatedPaymentId])
   @@map("razorpay_webhook_events")
+}
+
+model CustomDesignRequest {
+  id                   String                     @id @default(uuid()) @db.Uuid
+  orderId              String                     @unique @map("order_id") @db.Uuid
+  fabricSource         String                     @map("fabric_source") // "CUSTOMER" or "STITCHIT"
+  selectedFabricName   String?                    @map("selected_fabric_name")
+  itemType             String                     @map("item_type")
+  description          String
+  measurementProfileId String?                    @map("measurement_profile_id") @db.Uuid
+  clientQuoteAmount    Decimal?                   @map("client_quote_amount") @db.Decimal(12, 2)
+  clientQuoteNotes     String?                    @map("client_quote_notes")
+  quoteSharedAt        DateTime?                  @map("quote_shared_at") @db.Timestamptz
+  quoteApprovedAt      DateTime?                  @map("quote_approved_at") @db.Timestamptz
+  quoteRejectedAt      DateTime?                  @map("quote_rejected_at") @db.Timestamptz
+  createdAt            DateTime                   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime                   @updatedAt @map("updated_at") @db.Timestamptz
+
+  order              Order                   @relation(fields: [orderId], references: [id])
+  measurementProfile UserMeasurementProfile? @relation(fields: [measurementProfileId], references: [id])
+  photos             CustomDesignRequestPhoto[]
+
+  @@map("custom_design_requests")
+}
+
+model CustomDesignRequestPhoto {
+  id                    String              @id @default(uuid()) @db.Uuid
+  customDesignRequestId String              @map("custom_design_request_id") @db.Uuid
+  mediaAssetId          String              @map("media_asset_id") @db.Uuid
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  customDesignRequest   CustomDesignRequest @relation(fields: [customDesignRequestId], references: [id], onDelete: Cascade)
+  mediaAsset            MediaAsset          @relation(fields: [mediaAssetId], references: [id])
+
+  @@index([customDesignRequestId])
+  @@map("custom_design_request_photos")
+}
+
+model ReferralCode {
+  id                 String         @id @default(uuid()) @db.Uuid
+  code               String         @unique
+  campaignName       String         @map("campaign_name")
+  discountPercentage Decimal?       @map("discount_percentage") @db.Decimal(5, 2)
+  isActive           Boolean        @default(true) @map("is_active")
+  expiresAt          DateTime?      @map("expires_at") @db.Timestamptz
+  metadataJson       Json?          @map("metadata_json") // Future proofing
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  userReferrals UserReferral[]
+
+  @@map("referral_codes")
+}
+
+model UserReferral {
+  id             String       @id @default(uuid()) @db.Uuid
+  refereeUserId  String       @unique @map("referee_user_id") @db.Uuid // Each user can only be referred once
+  referralCodeId String       @map("referral_code_id") @db.Uuid
+  status         String       @default("pending") // "pending", "rewarded"
+  metadataJson   Json?        @map("metadata_json")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  referee        User         @relation(fields: [refereeUserId], references: [id])
+  referralCode   ReferralCode @relation(fields: [referralCodeId], references: [id])
+
+  @@index([referralCodeId])
+  @@map("user_referrals")
 }

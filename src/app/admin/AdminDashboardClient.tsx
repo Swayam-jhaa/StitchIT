@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { OrderStatus, PaymentStatus, OrderType, PricingType, DeliveryRuleType, ProductStatus, MeasurementUnit, MeasurementFieldType, PaymentMethod } from "@/generated/prisma";
 import AdminAlterationsTab from "./AdminAlterationsTab";
+import AdminCustomDesignsTab from "./AdminCustomDesignsTab";
+import AdminReferralsTab from "./AdminReferralsTab";
 
 interface UserSnapshot {
   id: string;
@@ -114,6 +116,7 @@ export interface AdminOrder {
   user: UserSnapshot;
   items: OrderItemInfo[];
   serviceRequest: OrderServiceInfo | null;
+  customDesignRequest: any | null;
   payments: PaymentInfo[];
   statusHistory: OrderStatusHistoryInfo[];
 }
@@ -190,7 +193,7 @@ interface AdminDashboardClientProps {
   categories: { id: string; name: string }[];
 }
 
-type TabType = "orders" | "products" | "templates" | "logs" | "alterations";
+type TabType = "orders" | "products" | "templates" | "logs" | "alterations" | "custom_designs" | "referrals";
 
 function generateTempId() {
   return Math.random().toString();
@@ -786,7 +789,7 @@ export default function AdminDashboardClient({
     <div className="space-y-6 font-sans">
       {/* Tab Navigation */}
       <div className="flex border-b border-neutral-900 overflow-x-auto pb-px">
-        {(["orders", "products", "templates", "logs", "alterations"] as TabType[]).map((tab) => (
+        {(["orders", "products", "templates", "logs", "alterations", "custom_designs", "referrals"] as TabType[]).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -796,7 +799,13 @@ export default function AdminDashboardClient({
                 : "border-transparent text-neutral-400 hover:text-neutral-200 hover:border-neutral-800"
             }`}
           >
-            {tab === "logs" ? "Audit Logs" : tab}
+            {tab === "logs"
+              ? "Audit Logs"
+              : tab === "custom_designs"
+              ? "Custom Designs"
+              : tab === "referrals"
+              ? "Referrals"
+              : tab}
           </button>
         ))}
       </div>
@@ -1917,6 +1926,18 @@ export default function AdminDashboardClient({
             refreshLogs();
           }} 
         />
+      )}
+      {activeTab === "custom_designs" && (
+        <AdminCustomDesignsTab 
+          orders={orders} 
+          onUpdateOrder={(updatedOrder) => {
+            setOrders((prev) => prev.map((o) => (o.id === updatedOrder.id ? updatedOrder : o)));
+            refreshLogs();
+          }} 
+        />
+      )}
+      {activeTab === "referrals" && (
+        <AdminReferralsTab />
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCart } from "@/components/providers/CartProvider";
@@ -10,6 +10,7 @@ import { AnimatedContainer } from "@/components/ui/AnimatedContainer";
 import { animate } from "animejs";
 import { toast } from "sonner";
 import { SafeImage } from "@/components/ui/SafeImage";
+import { MeasurementForm } from "@/components/measurements/MeasurementForm";
 
 interface Address {
   id: string;
@@ -45,7 +46,7 @@ export function CheckoutClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const { cart, removeFromCart, cartTotal, clearCart } = useCart();
+  const { cart, removeFromCart, cartTotal, clearCart, updateMeasurementProfile } = useCart();
 
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<string | null>(null);
@@ -53,6 +54,12 @@ export function CheckoutClient() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showAddressForm, setShowAddressForm] = useState(false);
+
+  // States for measurements
+  const [profiles, setProfiles] = useState<any[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [templateForModal, setTemplateForModal] = useState<{ id: string; name: string; unit: string; slug: string } | null>(null);
+  const [activeCartItemForModal, setActiveCartItemForModal] = useState<{ productId: string; variantId: string | null | undefined } | null>(null);
 
   const handlePaymentMethodChange = (method: PaymentMethodType) => {
     setPaymentMethod(method);
@@ -104,13 +111,60 @@ export function CheckoutClient() {
     }
   }, [selectedAddress]);
 
+  const fetchProfiles = useCallback(async () => {
+    try {
+      const res = await fetch("/api/v1/me/measurements", {
+        credentials: "include",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          setProfiles(data.data || []);
+        }
+      }
+    } catch {
+      console.error("Failed to load measurement profiles");
+    }
+  }, []);
+
+  const handleCreateProfileClick = (item: any) => {
+    setTemplateForModal({
+      id: item.templateId,
+      name: item.templateName || "Garment",
+      unit: "inch",
+      slug: "",
+    });
+    setActiveCartItemForModal({
+      productId: item.productId,
+      variantId: item.variantId,
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleModalSuccess = async (newProfileId: string) => {
+    setIsModalOpen(false);
+    await fetchProfiles();
+    if (activeCartItemForModal) {
+      updateMeasurementProfile(
+        activeCartItemForModal.productId,
+        activeCartItemForModal.variantId,
+        newProfileId
+      );
+    }
+    setActiveCartItemForModal(null);
+    setTemplateForModal(null);
+  };
+
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
       router.push("/login");
       return;
     }
-    if (isAuthenticated) fetchAddresses();
-  }, [isAuthenticated, authLoading, router, fetchAddresses]);
+    if (isAuthenticated) {
+      fetchAddresses();
+      fetchProfiles();
+    }
+  }, [isAuthenticated, authLoading, router, fetchAddresses, fetchProfiles]);
 
   useEffect(() => {
     if (cancelled) {
@@ -125,6 +179,15 @@ export function CheckoutClient() {
     }
     if (cart.length === 0) {
       toast.error("Your cart is empty");
+      return;
+    }
+
+    // Validate measurements
+    const missingMeasurements = cart.some(
+      (item) => item.templateId && !item.measurementProfileId
+    );
+    if (missingMeasurements) {
+      toast.error("Please select a measurement profile for all custom garments");
       return;
     }
 
@@ -458,6 +521,75 @@ export function CheckoutClient() {
                               {item.colorName ? ` · ${item.colorName}` : ""}
                             </div>
                           )}
+                          
+                          {/* If item requires measurements */}
+                          {item.templateId && (
+                            <div className="mt-2 mb-1.5 p-2.5 bg-stitch-cream/50 border border-stitch-border rounded-xl">
+                              {item.measurementProfileId ? (
+                                <div className="text-xs text-stitch-ink">
+                                  <div className="flex items-center gap-1.5 font-semibold text-stitch-gold-dark">
+                                    <span>📐 Fitted:</span>
+                                    <select
+                                      value={item.measurementProfileId}
+                                      onChange={(e) =>
+                                        updateMeasurementProfile(
+                                          item.productId,
+                                          item.variantId,
+                                          e.target.value || null
+                                        )
+                                      }
+                                      className="bg-transparent border-0 border-b border-dashed border-stitch-gold-dark text-stitch-gold-dark font-semibold py-0 focus:outline-none cursor-pointer text-xs"
+                                    >
+                                      <option value="">Select profile...</option>
+                                      {profiles
+                                        .filter((p) => p.templateId === item.templateId)
+                                        .map((p) => (
+                                          <option key={p.id} value={p.id} className="text-stitch-ink bg-white">
+                                            {p.profileName} {p.isDefault ? "(Default)" : ""}
+                                          </option>
+                                        ))}
+                                    </select>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="text-xs text-stitch-ink">
+                                  <div className="text-red-500 font-semibold flex items-center gap-1">
+                                    <span>⚠️ Missing measurements</span>
+                                  </div>
+                                  <div className="mt-1.5 flex items-center gap-2">
+                                    <select
+                                      value=""
+                                      onChange={(e) =>
+                                        updateMeasurementProfile(
+                                          item.productId,
+                                          item.variantId,
+                                          e.target.value || null
+                                        )
+                                      }
+                                      className="rounded border border-red-200 bg-red-50/50 px-2 py-1 text-[11px] text-red-700 focus:outline-none cursor-pointer w-full max-w-[140px]"
+                                    >
+                                      <option value="">Select profile...</option>
+                                      {profiles
+                                        .filter((p) => p.templateId === item.templateId)
+                                        .map((p) => (
+                                          <option key={p.id} value={p.id} className="text-stitch-ink bg-white">
+                                            {p.profileName} {p.isDefault ? "(Default)" : ""}
+                                          </option>
+                                        ))}
+                                    </select>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCreateProfileClick(item)}
+                                      className="text-[11px] font-semibold text-stitch-gold-dark hover:text-stitch-ink hover:underline cursor-pointer"
+                                    >
+                                      + Create
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
                           <div className="flex justify-between items-end mt-1">
                             <span className="text-xs text-stitch-muted">
                               Qty: {item.quantity}
@@ -525,6 +657,120 @@ export function CheckoutClient() {
           </AnimatedContainer>
         </div>
       </div>
+      {/* Inline Measurement Modal */}
+      {isModalOpen && templateForModal && (
+        <MeasurementModal
+          template={templateForModal}
+          onClose={() => {
+            setIsModalOpen(false);
+            setTemplateForModal(null);
+            setActiveCartItemForModal(null);
+          }}
+          onSuccess={handleModalSuccess}
+        />
+      )}
     </SiteShell>
+  );
+}
+
+function MeasurementModal({
+  template,
+  onClose,
+  onSuccess,
+}: {
+  template: { id: string; name: string; unit: string; slug: string };
+  onClose: () => void;
+  onSuccess: (id: string) => void;
+}) {
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (backdropRef.current && panelRef.current) {
+      // Fade in backdrop
+      animate(backdropRef.current, {
+        opacity: [0, 1],
+        duration: 300,
+        easing: "easeOutQuad",
+      });
+      // Slide up/fade/scale in panel
+      animate(panelRef.current, {
+        opacity: [0, 1],
+        scale: [0.95, 1],
+        translateY: [20, 0],
+        duration: 400,
+        easing: "easeOutExpo",
+      });
+    }
+  }, []);
+
+  const handleClose = () => {
+    if (backdropRef.current && panelRef.current) {
+      animate(backdropRef.current, {
+        opacity: [1, 0],
+        duration: 200,
+        easing: "easeInQuad",
+      });
+      animate(panelRef.current, {
+        opacity: [1, 0],
+        scale: [1, 0.95],
+        translateY: [0, 15],
+        duration: 200,
+        easing: "easeInQuad",
+        onComplete: () => {
+          onClose();
+        },
+      });
+    } else {
+      onClose();
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+      {/* Backdrop */}
+      <div
+        ref={backdropRef}
+        onClick={handleClose}
+        className="absolute inset-0 bg-black/60 backdrop-blur-md opacity-0"
+      />
+      {/* Modal Panel */}
+      <div
+        ref={panelRef}
+        className="relative bg-stitch-surface border border-stitch-border rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto z-10 flex flex-col p-6 opacity-0 text-left"
+      >
+        <div className="flex justify-between items-center pb-4 border-b border-stitch-border mb-6">
+          <div>
+            <h3 className="font-heading text-lg font-semibold text-stitch-ink">
+              New Measurement Profile
+            </h3>
+            <p className="text-xs text-stitch-muted mt-0.5">
+              Creating custom measurements for {template.name}
+            </p>
+          </div>
+          <button
+            onClick={handleClose}
+            className="text-stitch-muted hover:text-stitch-ink p-2 cursor-pointer transition-colors"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <MeasurementForm
+          templates={[template]}
+          preselectedTemplateId={template.id}
+          onSuccess={(id) => onSuccess(id ?? "")}
+          onCancel={handleClose}
+        />
+      </div>
+    </div>
   );
 }

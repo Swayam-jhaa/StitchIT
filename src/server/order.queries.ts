@@ -304,6 +304,20 @@ export async function getOrderDetail(orderId: string, userId?: string) {
           },
         },
       },
+      customDesignRequest: {
+        include: {
+          measurementProfile: {
+            include: {
+              values: true,
+            },
+          },
+          photos: {
+            include: {
+              mediaAsset: true,
+            },
+          },
+        },
+      },
     },
   });
 
@@ -338,6 +352,31 @@ export async function getOrderDetail(orderId: string, userId?: string) {
             ? Number(order.serviceRequest.clientQuoteAmount)
             : null,
           photos: order.serviceRequest.photos.map((p) => ({
+            ...p,
+            mediaAsset: p.mediaAsset
+              ? {
+                  ...p.mediaAsset,
+                }
+              : null,
+          })),
+        }
+      : null,
+    customDesignRequest: order.customDesignRequest
+      ? {
+          ...order.customDesignRequest,
+          clientQuoteAmount: order.customDesignRequest.clientQuoteAmount
+            ? Number(order.customDesignRequest.clientQuoteAmount)
+            : null,
+          measurementProfile: order.customDesignRequest.measurementProfile
+            ? {
+                ...order.customDesignRequest.measurementProfile,
+                values: order.customDesignRequest.measurementProfile.values.map((v) => ({
+                  ...v,
+                  valueNumber: v.valueNumber ? Number(v.valueNumber) : null,
+                })),
+              }
+            : null,
+          photos: order.customDesignRequest.photos.map((p) => ({
             ...p,
             mediaAsset: p.mediaAsset
               ? {

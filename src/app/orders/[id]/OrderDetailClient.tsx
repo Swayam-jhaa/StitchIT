@@ -93,6 +93,23 @@ interface OrderDetail {
   statusHistory: StatusHistoryEntry[];
   payments: PaymentEntry[];
   serviceRequest: OrderServiceRequestDetail | null;
+  customDesignRequest: {
+    id: string;
+    fabricSource: string;
+    selectedFabricName: string | null;
+    itemType: string;
+    description: string;
+    clientAccepted: boolean;
+    clientQuoteAmount: number | null;
+    clientQuoteNotes: string | null;
+    quoteSharedAt: string | null;
+    quoteApprovedAt: string | null;
+    photos: { id: string; mediaAsset: { id: string; publicUrl: string; mimeType: string } | null }[];
+    measurementProfile: {
+      profileName: string;
+      values: { fieldLabel: string; valueNumber: number | null; valueText: string | null; unit: string | null }[];
+    } | null;
+  } | null;
 }
 
 const statusLabels: Record<string, string> = {
@@ -464,7 +481,7 @@ export function OrderDetailClient() {
         </div>
 
         {/* Quote pending info block */}
-        {order.status === "quote_pending" && order.serviceRequest && (
+        {order.status === "quote_pending" && (order.serviceRequest || order.customDesignRequest) && (
           <div className="bg-stitch-cream/35 border border-stitch-border rounded-[20px] p-6 md:p-8 mb-8">
             <div className="flex items-start gap-4">
               <div className="w-10 h-10 rounded-full bg-stitch-gold/10 text-stitch-gold-dark flex items-center justify-center shrink-0 text-lg">
@@ -475,12 +492,12 @@ export function OrderDetailClient() {
                   Awaiting Quote from Tailor
                 </h3>
                 <p className="text-sm text-stitch-muted mb-3">
-                  Our tailors are currently reviewing your description and uploaded photos to prepare an accurate cost estimate. We will notify you once the quote is shared.
+                  Our tailors are currently reviewing your description, sketches, and fabric choices to prepare an accurate cost estimate. We will notify you once the quote is shared.
                 </p>
-                {order.serviceRequest.description && (
+                {(order.serviceRequest?.description || order.customDesignRequest?.description) && (
                   <div className="p-3.5 bg-white border border-stitch-border/80 rounded-xl text-xs text-stitch-muted max-w-xl">
                     <p className="font-medium text-stitch-ink mb-1">Your Request Notes:</p>
-                    <p className="leading-relaxed">&ldquo;{order.serviceRequest.description}&rdquo;</p>
+                    <p className="leading-relaxed">&ldquo;{order.serviceRequest?.description || order.customDesignRequest?.description}&rdquo;</p>
                   </div>
                 )}
               </div>
@@ -489,7 +506,7 @@ export function OrderDetailClient() {
         )}
 
         {/* Quote shared card */}
-        {order.status === "quote_shared" && order.serviceRequest && (
+        {order.status === "quote_shared" && (order.serviceRequest || order.customDesignRequest) && (
           <div className="bg-gradient-to-br from-white to-stitch-cream/10 border-2 border-stitch-gold/30 rounded-[20px] p-6 md:p-8 mb-8 shadow-sm">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="flex-1">
@@ -503,12 +520,12 @@ export function OrderDetailClient() {
                   <p>
                     <strong>Estimated Cost:</strong>{" "}
                     <span className="text-stitch-ink font-semibold text-base">
-                      ₹{order.serviceRequest.clientQuoteAmount?.toLocaleString("en-IN")}
+                      ₹{(order.serviceRequest?.clientQuoteAmount || order.customDesignRequest?.clientQuoteAmount)?.toLocaleString("en-IN")}
                     </span>
                   </p>
-                  {order.serviceRequest.clientQuoteNotes && (
+                  {(order.serviceRequest?.clientQuoteNotes || order.customDesignRequest?.clientQuoteNotes) && (
                     <p className="italic">
-                      &ldquo;{order.serviceRequest.clientQuoteNotes}&rdquo;
+                      &ldquo;{order.serviceRequest?.clientQuoteNotes || order.customDesignRequest?.clientQuoteNotes}&rdquo;
                     </p>
                   )}
                 </div>
@@ -756,6 +773,113 @@ export function OrderDetailClient() {
                   </div>
                 ))}
               </div>
+            </>
+          ) : order.orderType === "custom_design" ? (
+            <>
+              <h2 className="font-heading text-lg font-medium mb-6">
+                Custom Design Details
+              </h2>
+              {order.customDesignRequest ? (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-6 border-b border-stitch-border">
+                    <div>
+                      <span className="block text-xs text-stitch-muted uppercase tracking-wider mb-1">
+                        Garment Type
+                      </span>
+                      <span className="text-sm font-medium capitalize text-stitch-ink">
+                        {order.customDesignRequest.itemType}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-xs text-stitch-muted uppercase tracking-wider mb-1">
+                        Fabric Source
+                      </span>
+                      <span className="text-sm font-medium capitalize text-stitch-ink">
+                        {order.customDesignRequest.fabricSource === "STITCHIT"
+                          ? `StitchIT Fabric (${order.customDesignRequest.selectedFabricName})`
+                          : "Customer Provided Fabric"}
+                      </span>
+                    </div>
+                    {order.customDesignRequest.measurementProfile && (
+                      <div>
+                        <span className="block text-xs text-stitch-muted uppercase tracking-wider mb-1">
+                          Fit Profile
+                        </span>
+                        <span className="text-sm font-medium capitalize text-stitch-ink">
+                          {order.customDesignRequest.measurementProfile.profileName}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <span className="block text-xs text-stitch-muted uppercase tracking-wider mb-2">
+                      Description & Customization Details
+                    </span>
+                    <p className="text-sm text-stitch-ink bg-stitch-cream/20 border border-stitch-border/60 rounded-xl p-4 leading-relaxed whitespace-pre-wrap">
+                      {order.customDesignRequest.description}
+                    </p>
+                  </div>
+
+                  {order.customDesignRequest.measurementProfile?.values && (
+                    <div>
+                      <span className="block text-xs text-stitch-muted uppercase tracking-wider mb-3">
+                        Submitted Sizes
+                      </span>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 bg-stitch-cream/5 p-4 border border-stitch-border rounded-xl">
+                        {order.customDesignRequest.measurementProfile.values.map((v: any) => (
+                          <div key={v.fieldKey} className="text-xs">
+                            <span className="text-stitch-muted block mb-0.5">{v.fieldLabel}</span>
+                            <span className="font-semibold text-stitch-ink">
+                              {v.valueNumber !== null ? `${v.valueNumber} ${v.unit || ""}` : v.valueText || "N/A"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {order.customDesignRequest.photos && order.customDesignRequest.photos.length > 0 && (
+                    <div>
+                      <span className="block text-xs text-stitch-muted uppercase tracking-wider mb-3">
+                        Reference sketches & photos ({order.customDesignRequest.photos.length})
+                      </span>
+                      <div className="flex flex-wrap gap-4">
+                        {order.customDesignRequest.photos.map((p) => (
+                          <a
+                            key={p.id}
+                            href={p.mediaAsset?.publicUrl || "#"}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="group block relative w-24 h-24 bg-stitch-cream border border-stitch-border rounded-xl overflow-hidden shadow-sm hover:border-stitch-gold transition-colors shrink-0"
+                          >
+                            {p.mediaAsset?.publicUrl ? (
+                              <img
+                                src={p.mediaAsset.publicUrl}
+                                alt="Custom Design sketch"
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                              />
+                            ) : (
+                              <span className="absolute inset-0 flex items-center justify-center text-xs text-stitch-muted">
+                                No Image
+                              </span>
+                            )}
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                              <span className="text-[10px] text-white font-medium px-2 py-1 bg-black/60 rounded">
+                                View
+                              </span>
+                            </div>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-stitch-muted">
+                  No custom design request details found.
+                </p>
+              )}
             </>
           ) : (
             <>

@@ -304,6 +304,41 @@ export const adminQuoteRejectSchema = z.object({
 });
 
 // ==========================================
+// CUSTOM DESIGN SCHEMAS
+// ==========================================
+
+export const createCustomDesignSchema = z.object({
+  fabricSource: z.enum(["CUSTOMER", "STITCHIT"]),
+  selectedFabricName: z.string().optional().nullable(),
+  itemType: z.string().min(1, "Item type is required"),
+  description: z.string().min(1, "Description is required"),
+  addressId: z.string().uuid(),
+  paymentMethod: z.nativeEnum(PaymentMethod).default(PaymentMethod.cod),
+  photos: z.array(z.string().uuid()).min(1, "At least one photo upload is required"),
+  measurementProfileId: z.string().uuid().optional().nullable(),
+});
+
+// ==========================================
+// REFERRAL SYSTEM SCHEMAS
+// ==========================================
+
+export const applyReferralCodeSchema = z.object({
+  code: z.string().min(1, "Referral code is required").toUpperCase().trim(),
+});
+
+export const createReferralCampaignSchema = z.object({
+  campaignName: z.string().min(1, "Campaign name is required"),
+  code: z.string().min(1, "Referral code is required").toUpperCase().trim(),
+  discountPercentage: z.number().min(0).max(100).optional().nullable(),
+  expiresAt: z
+    .union([z.string(), z.date()])
+    .pipe(z.coerce.date())
+    .optional()
+    .nullable(),
+  metadataJson: z.record(z.string(), z.any()).optional().nullable(),
+});
+
+// ==========================================
 // PAYMENT SCHEMAS
 // ==========================================
 
@@ -615,6 +650,10 @@ export type UpdateSiteSettingsInput = z.infer<typeof updateSiteSettingsSchema>;
 
 export type CreateUploadPresignInput = z.infer<typeof createUploadPresignSchema>;
 export type ConfirmUploadInput = z.infer<typeof confirmUploadSchema>;
+
+export type CreateCustomDesignInput = z.infer<typeof createCustomDesignSchema>;
+export type ApplyReferralCodeInput = z.infer<typeof applyReferralCodeSchema>;
+export type CreateReferralCampaignInput = z.infer<typeof createReferralCampaignSchema>;
 
 // Strict JSONB structural types
 export type MeasurementTemplateFieldOptions = z.infer<typeof measurementTemplateFieldOptionsSchema>;

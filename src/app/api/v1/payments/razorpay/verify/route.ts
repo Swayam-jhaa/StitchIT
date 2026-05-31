@@ -61,6 +61,7 @@ export const POST = withAuth(async (request, auth) => {
         },
         include: {
           serviceRequest: true,
+          customDesignRequest: true,
         },
       });
 
@@ -89,10 +90,12 @@ export const POST = withAuth(async (request, auth) => {
         },
       });
 
-      const isServiceRequest =
-        order.orderType === OrderType.alteration || order.orderType === OrderType.repair;
+      const isQuoteRequired =
+        order.orderType === OrderType.alteration ||
+        order.orderType === OrderType.repair ||
+        order.orderType === OrderType.custom_design;
       const shouldApproveQuote =
-        isServiceRequest && order.status === OrderStatus.quote_shared;
+        isQuoteRequired && order.status === OrderStatus.quote_shared;
 
       // Update Order payment status and optionally transition status
       const updatedOrder = await tx.order.update({
@@ -103,15 +106,24 @@ export const POST = withAuth(async (request, auth) => {
         },
       });
 
-      // Update OrderServiceRequest if needed
-      if (shouldApproveQuote && order.serviceRequest) {
-        await tx.orderServiceRequest.update({
-          where: { id: order.serviceRequest.id },
-          data: {
-            clientAccepted: true,
-            quoteApprovedAt: new Date(),
-          },
-        });
+      // Update OrderServiceRequest or CustomDesignRequest if needed
+      if (shouldApproveQuote) {
+        if (order.customDesignRequest) {
+          await tx.customDesignRequest.update({
+            where: { id: order.customDesignRequest.id },
+            data: {
+              quoteApprovedAt: new Date(),
+            },
+          });
+        } else if (order.serviceRequest) {
+          await tx.orderServiceRequest.update({
+            where: { id: order.serviceRequest.id },
+            data: {
+              clientAccepted: true,
+              quoteApprovedAt: new Date(),
+            },
+          });
+        }
 
         // Log Order Status History
         await tx.orderStatusHistory.create({

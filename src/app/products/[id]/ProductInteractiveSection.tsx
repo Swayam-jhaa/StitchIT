@@ -120,12 +120,6 @@ export function ProductInteractiveSection({ product }: Props) {
       return;
     }
 
-    // If template exists, measurement profile is required
-    if (product.template && !selectedProfileId) {
-      toast.error("Please select a measurement profile");
-      return;
-    }
-
     const cartItem = {
       productId: product.id,
       name: product.name,
@@ -137,6 +131,8 @@ export function ProductInteractiveSection({ product }: Props) {
       quantity,
       unitPrice,
       measurementProfileId: selectedProfileId || null,
+      templateId: product.template?.id || null,
+      templateName: product.template?.name || null,
     };
 
     // Add to global cart context
@@ -344,14 +340,12 @@ export function ProductInteractiveSection({ product }: Props) {
         <button
           type="button"
           onClick={handleCheckout}
-          disabled={authLoading || (product.template !== null && !selectedProfileId && isAuthenticated)}
+          disabled={authLoading}
           className="w-full rounded-full bg-stitch-ink text-white py-4 text-sm font-medium transition-all hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50 disabled:-translate-y-0 cursor-pointer"
         >
           {!isAuthenticated
             ? "Log In to Order"
-            : product.template && !selectedProfileId
-              ? "Select Measurements First"
-              : `Add to Cart · ₹${totalPrice.toLocaleString("en-IN")}`}
+            : `Add to Cart · ₹${totalPrice.toLocaleString("en-IN")}`}
         </button>
       </div>
 

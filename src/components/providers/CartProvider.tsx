@@ -1,5 +1,4 @@
 "use client";
-
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -14,6 +13,8 @@ export interface CartItem {
   quantity: number;
   unitPrice: number;
   measurementProfileId?: string | null;
+  templateId?: string | null;
+  templateName?: string | null;
 }
 
 interface CartContextType {
@@ -21,6 +22,11 @@ interface CartContextType {
   addToCart: (item: CartItem) => void;
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
+  updateMeasurementProfile: (
+    productId: string,
+    variantId: string | null | undefined,
+    measurementProfileId: string | null
+  ) => void;
   clearCart: () => void;
   isDrawerOpen: boolean;
   setIsDrawerOpen: (isOpen: boolean) => void;
@@ -56,7 +62,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addToCart = (item: CartItem) => {
     setCart((prev) => {
-      const existing = prev.find((c) => c.productId === item.productId && c.variantId === item.variantId);
+      const existing = prev.find(
+        (c) => c.productId === item.productId && c.variantId === item.variantId
+      );
       if (existing) {
         return prev.map((c) =>
           c.productId === item.productId && c.variantId === item.variantId
@@ -84,6 +92,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  const updateMeasurementProfile = (
+    productId: string,
+    variantId: string | null | undefined,
+    measurementProfileId: string | null
+  ) => {
+    setCart((prev) =>
+      prev.map((c) =>
+        c.productId === productId && c.variantId === variantId
+          ? { ...c, measurementProfileId }
+          : c
+      )
+    );
+  };
+
   const clearCart = () => {
     setCart([]);
   };
@@ -98,6 +120,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         addToCart,
         removeFromCart,
         updateQuantity,
+        updateMeasurementProfile,
         clearCart,
         isDrawerOpen,
         setIsDrawerOpen,
