@@ -16,11 +16,14 @@ cp .env.example .env
 ```
 
 Fill in the required fields inside `.env.local`:
-- `DATABASE_URL`: Your Postgres connection string.
+- `DATABASE_URL`: Your Postgres connection string. For the easiest setup, we recommend creating a free PostgreSQL database on [Supabase](https://supabase.com).
 - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` & `CLERK_SECRET_KEY`: Get these from your Clerk Dashboard.
 - `RAZORPAY_KEY_ID` & `RAZORPAY_KEY_SECRET`: Get these from your Razorpay Dashboard.
+- `NEXT_PUBLIC_APP_URL`: The local URL of the app (e.g. `http://localhost:3000`).
+- `NEXT_PUBLIC_WHATSAPP_NUMBER`: The WhatsApp number for customer queries (e.g. `919876543210`).
 
 *(Note: Prisma explicitly requires `.env` to be present for the CLI to read the database URL, so ensure `DATABASE_URL` is set in the `.env` file as well).*
+
 
 ## 2. Database Initialization
 Once your environment variables are set, install dependencies and sync the database schema:

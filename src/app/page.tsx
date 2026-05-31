@@ -10,11 +10,17 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const { items: featuredProducts } = await getProductListing({
-    featured: true,
-    limit: 4,
-    page: 1,
-  });
+  let featuredProducts: any[] = [];
+  try {
+    const res = await getProductListing({
+      featured: true,
+      limit: 4,
+      page: 1,
+    });
+    featuredProducts = res.items;
+  } catch (error) {
+    console.warn("Failed to fetch featured products from database during build time:", error);
+  }
 
   return (
     <SiteShell>
@@ -22,3 +28,4 @@ export default async function HomePage() {
     </SiteShell>
   );
 }
+

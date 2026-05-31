@@ -41,3 +41,30 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+
+# AI agent config files (Gemini, Claude, Cursor, etc.)
+AGENTS.md
+CLAUDE.md
+.gemini/
+.claude/
+_ai_references/
+
+# Debug / scratch files
+check-db.js
+cookies.txt
+*.log
+
+# OS files
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+
+# Client Handover exclusions (sensitive specifications)
+docs/StitchIT_PRD.md
+docs/StitchIT_DB_Schema_fixed.md
+docs/StitchIT_Architecture.md
+docs/StitchIT_API_Spec_fixed.md
+docs/stitch_it_agent_prompts.md
+

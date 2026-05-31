@@ -1,12 +1,10 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getActiveCategories, getProductListing } from "@/server/catalog.queries";
-import { ProductCard } from "@/components/catalog/ProductCard";
-import { CategoryFilter } from "@/components/catalog/CategoryFilter";
-import { EmptyState } from "@/components/catalog/EmptyState";
+import { ProductCatalog } from "@/components/catalog/ProductCatalog";
 import { SiteShell } from "@/components/layout/SiteShell";
 import { AnimatedContainer } from "@/components/ui/AnimatedContainer";
-import Link from "next/link";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Our Collection — StitchIT",
@@ -59,85 +57,12 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
         </AnimatedContainer>
       </div>
 
-      {/* Category filter */}
-      <AnimatedContainer type="fade-in" delay={250} className="px-8 md:px-16 pb-8 max-w-[1400px] mx-auto">
-        <Suspense
-          fallback={
-            <div className="flex gap-2.5">
-              {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="h-10 w-24 rounded-full bg-stitch-cream animate-pulse"
-                />
-              ))}
-            </div>
-          }
-        >
-          <CategoryFilter categories={categories} />
-        </Suspense>
-      </AnimatedContainer>
-
-      {/* Product grid */}
-      <div className="px-8 md:px-16 pb-16 max-w-[1400px] mx-auto">
-        {products.length > 0 ? (
-          <>
-            <AnimatedContainer
-              type="stagger-fade-up"
-              staggerDelay={80}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-            >
-              {products.map((product) => (
-                <ProductCard key={product.id} {...product} />
-              ))}
-            </AnimatedContainer>
-
-            {/* Pagination */}
-            {pagination.totalPages > 1 && (
-              <div className="flex items-center justify-center gap-4 mt-12">
-                {pagination.page > 1 && (
-                  <Link
-                    href={`/products?${new URLSearchParams({
-                      ...(params.categoryId
-                        ? { categoryId: params.categoryId }
-                        : {}),
-                      page: String(pagination.page - 1),
-                    }).toString()}`}
-                    className="inline-flex items-center gap-2 rounded-full border border-stitch-border dark:border-stitch-border/30 bg-white dark:bg-stitch-cream/40 px-6 py-3 text-sm font-medium text-stitch-ink transition-all duration-200 hover:border-stitch-ink-dark hover:-translate-y-0.5"
-                  >
-                    ← Previous
-                  </Link>
-                )}
-
-                <span className="text-sm text-stitch-muted">
-                  Page {pagination.page} of {pagination.totalPages}
-                </span>
-
-                {pagination.page < pagination.totalPages && (
-                  <Link
-                    href={`/products?${new URLSearchParams({
-                      ...(params.categoryId
-                        ? { categoryId: params.categoryId }
-                        : {}),
-                      page: String(pagination.page + 1),
-                    }).toString()}`}
-                    className="inline-flex items-center gap-2 rounded-full bg-stitch-ink-dark text-white dark:bg-stitch-gold dark:text-stitch-ink-dark px-6 py-3 text-sm font-medium transition-all duration-200 hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg"
-                  >
-                    Next →
-                  </Link>
-                )}
-              </div>
-            )}
-          </>
-        ) : (
-          <EmptyState
-            icon="👗"
-            title="No Products Found"
-            description="We're adding new pieces to our collection every day. Check back soon or browse a different category."
-            ctaLabel="View All Products"
-            ctaHref="/products"
-          />
-        )}
-      </div>
+      {/* Interactive Product Catalog wrapper */}
+      <ProductCatalog
+        categories={categories}
+        products={products}
+        pagination={pagination}
+      />
     </SiteShell>
   );
 }
