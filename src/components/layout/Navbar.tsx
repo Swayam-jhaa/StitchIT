@@ -5,8 +5,11 @@ import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCart } from "@/components/providers/CartProvider";
+import { useTheme } from "@/components/providers/ThemeProvider";
+import { Sun, Moon } from "lucide-react";
 import gsap from "gsap";
 import { toast } from "sonner";
+
 
 function getInitials(name: string) {
   const parts = name.split(" ");
@@ -19,10 +22,12 @@ function getInitials(name: string) {
 export function Navbar() {
   const pathname = usePathname();
   const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { cartCount, setIsDrawerOpen } = useCart();
+
   const progressBarRef = useRef<HTMLDivElement>(null);
 
   const [addresses, setAddresses] = useState<any[]>([]);
@@ -71,21 +76,31 @@ export function Navbar() {
   const [showReferralModal, setShowReferralModal] = useState(false);
   const [referralCode, setReferralCode] = useState("");
   const [applyingReferral, setApplyingReferral] = useState(false);
+  const [referralStatus, setReferralStatus] = useState<{
+    hasApplied: boolean;
+    code?: string;
+    campaignName?: string;
+    discountPercentage?: number | null;
+  } | null>(null);
+  const [referralDrawerOpen, setReferralDrawerOpen] = useState(false);
+  const [drawerReferralCode, setDrawerReferralCode] = useState("");
+  const [applyingDrawerReferral, setApplyingDrawerReferral] = useState(false);
 
   useEffect(() => {
     const checkReferral = async () => {
-      if (!isAuthenticated) return;
+      if (!isAuthenticated || !user?.id) return;
       
-      // Check if dismissed in this session
-      const dismissed = localStorage.getItem("stitchit_referral_dismissed");
-      if (dismissed === "true") return;
+      const dismissed = localStorage.getItem(`stitchit_referral_dismissed_${user.id}`);
 
       try {
         const res = await fetch("/api/v1/referral/apply", { credentials: "include" });
         if (res.ok) {
           const result = await res.json();
-          if (result.success && !result.data.hasApplied) {
-            setShowReferralModal(true);
+          if (result.success) {
+            setReferralStatus(result.data);
+            if (!result.data.hasApplied && dismissed !== "true") {
+              setShowReferralModal(true);
+            }
           }
         }
       } catch (err) {
@@ -94,7 +109,7 @@ export function Navbar() {
     };
 
     checkReferral();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?.id]);
 
   useEffect(() => {
     if (sidebarOpen && isAuthenticated) {
@@ -212,12 +227,25 @@ export function Navbar() {
             <Link
               href="/login"
               className={`inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-medium transition-all hover:-translate-y-0.5 ${
-                scrolled ? "border-stitch-border bg-stitch-surface text-stitch-ink hover:border-stitch-ink" : "border-stitch-ink/20 bg-stitch-ink/5 text-stitch-ink hover:border-stitch-ink hover:bg-stitch-ink/10"
+                scrolled ? "border-stitch-border bg-stitch-surface text-stitch-ink hover:border-stitch-ink-dark" : "border-stitch-ink-dark/20 bg-stitch-ink-dark/5 text-stitch-ink hover:border-stitch-ink-dark hover:bg-stitch-ink-dark/10"
               }`}
             >
               Sign In
             </Link>
           )}
+
+          {/* Theme Toggle */}
+          <button
+            onClick={toggleTheme}
+            className="p-2 text-stitch-ink hover:text-stitch-gold transition-all duration-200 cursor-pointer rounded-full hover:bg-stitch-cream/50"
+            aria-label="Toggle Theme"
+          >
+            {theme === "light" ? (
+              <Moon className="w-5 h-5" />
+            ) : (
+              <Sun className="w-5 h-5 text-stitch-gold" />
+            )}
+          </button>
 
           {/* Cart Icon */}
           <button
@@ -234,6 +262,7 @@ export function Navbar() {
               </span>
             )}
           </button>
+
         </div>
 
         {/* Mobile Actions & Hamburger */}
@@ -266,6 +295,19 @@ export function Navbar() {
             </Link>
           )}
 
+          {/* Theme Toggle */}
+          <button
+            onClick={toggleTheme}
+            className="p-1.5 text-stitch-ink hover:text-stitch-gold transition-all duration-200 cursor-pointer rounded-full hover:bg-stitch-cream/50"
+            aria-label="Toggle Theme"
+          >
+            {theme === "light" ? (
+              <Moon className="w-4 h-4" />
+            ) : (
+              <Sun className="w-4 h-4 text-stitch-gold" />
+            )}
+          </button>
+
           {/* Mobile Cart Icon */}
           <button
             onClick={() => setIsDrawerOpen(true)}
@@ -282,19 +324,20 @@ export function Navbar() {
             )}
           </button>
 
+
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
             className="flex flex-col gap-1.5 p-2 cursor-pointer"
             aria-label="Toggle menu"
           >
             <span
-              className={`block w-5 h-0.5 transition-transform ${scrolled || mobileOpen ? "bg-stitch-ink" : "bg-stitch-ink"} ${mobileOpen ? "rotate-45 translate-y-2" : ""}`}
+              className={`block w-5 h-0.5 transition-transform ${scrolled || mobileOpen ? "bg-stitch-ink-dark" : "bg-stitch-ink-dark"} ${mobileOpen ? "rotate-45 translate-y-2" : ""}`}
             />
             <span
-              className={`block w-5 h-0.5 transition-opacity ${scrolled || mobileOpen ? "bg-stitch-ink" : "bg-stitch-ink"} ${mobileOpen ? "opacity-0" : ""}`}
+              className={`block w-5 h-0.5 transition-opacity ${scrolled || mobileOpen ? "bg-stitch-ink-dark" : "bg-stitch-ink-dark"} ${mobileOpen ? "opacity-0" : ""}`}
             />
             <span
-              className={`block w-5 h-0.5 transition-transform ${scrolled || mobileOpen ? "bg-stitch-ink" : "bg-stitch-ink"} ${mobileOpen ? "-rotate-45 -translate-y-2" : ""}`}
+              className={`block w-5 h-0.5 transition-transform ${scrolled || mobileOpen ? "bg-stitch-ink-dark" : "bg-stitch-ink-dark"} ${mobileOpen ? "-rotate-45 -translate-y-2" : ""}`}
             />
           </button>
         </div>
@@ -434,7 +477,7 @@ export function Navbar() {
                       <div className="text-xs text-stitch-muted py-2">No saved addresses.</div>
                     ) : (
                       addresses.map((addr) => (
-                        <div key={addr.id} className="flex justify-between items-start gap-2 p-2.5 rounded-lg border border-stitch-border bg-white shadow-2xs group/item">
+                        <div key={addr.id} className="flex justify-between items-start gap-2 p-2.5 rounded-lg border border-stitch-border dark:border-stitch-border/30 bg-white dark:bg-stitch-cream/50 shadow-2xs group/item">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 mb-0.5">
                               <span className="text-xs font-semibold text-stitch-ink">{addr.label}</span>
@@ -469,6 +512,107 @@ export function Navbar() {
                   </div>
                 )}
               </div>
+
+              {/* Referral Code Collapsible Section */}
+              <div>
+                <button
+                  onClick={() => setReferralDrawerOpen(!referralDrawerOpen)}
+                  className="w-full flex items-center justify-between px-6 py-3.5 text-sm font-medium text-stitch-muted hover:text-stitch-ink hover:bg-stitch-cream/20 transition-colors cursor-pointer focus:outline-none"
+                >
+                  <div className="flex items-center gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-stitch-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+                    </svg>
+                    <span>Referral Program</span>
+                  </div>
+                  <span className={`text-xs transition-transform duration-200 ${referralDrawerOpen ? "rotate-180" : ""}`}>
+                    ▼
+                  </span>
+                </button>
+
+                {referralDrawerOpen && (
+                  <div className="px-6 py-4 bg-stitch-cream/10 border-y border-stitch-border/50 animate-in fade-in slide-in-from-top-1 duration-200">
+                    {referralStatus?.hasApplied ? (
+                      <div className="p-3.5 rounded-lg border border-stitch-success/30 bg-stitch-success/5 text-center">
+                        <div className="text-xs font-bold text-stitch-success flex items-center justify-center gap-1.5 mb-1">
+                          <span>✓ Code Applied Successfully</span>
+                        </div>
+                        <p className="text-[11px] text-stitch-muted leading-tight mt-1 font-medium">
+                          Active Code: <span className="font-bold text-stitch-ink select-all">{referralStatus.code}</span>
+                        </p>
+                        {referralStatus.campaignName && (
+                          <p className="text-[10px] text-stitch-muted/70 leading-tight">
+                            Campaign: {referralStatus.campaignName}
+                            {referralStatus.discountPercentage && ` (${referralStatus.discountPercentage}% off)`}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (!drawerReferralCode.trim()) return;
+                          setApplyingDrawerReferral(true);
+                          try {
+                            const res = await fetch("/api/v1/referral/apply", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ code: drawerReferralCode }),
+                              credentials: "include"
+                            });
+                            const result = await res.json();
+                            if (res.ok && result.success) {
+                              toast.success(`Success! Connected to campaign "${result.data.campaignName}"`);
+                              if (user?.id) {
+                                localStorage.setItem(`stitchit_referral_dismissed_${user.id}`, "true");
+                              }
+                              setReferralStatus({
+                                hasApplied: true,
+                                code: result.data.code,
+                                campaignName: result.data.campaignName,
+                                discountPercentage: result.data.discountPercentage,
+                              });
+                              setDrawerReferralCode("");
+                            } else {
+                              toast.error(result.error?.message || "Invalid or expired referral code.");
+                            }
+                          } catch {
+                            toast.error("Network error. Please try again.");
+                          } finally {
+                            setApplyingDrawerReferral(false);
+                          }
+                        }}
+                        className="space-y-3"
+                      >
+                        <p className="text-[11px] text-stitch-muted leading-relaxed font-medium">
+                          Were you referred by a friend? Enter their referral code here to link accounts and unlock rewards.
+                        </p>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            placeholder="CODE"
+                            value={drawerReferralCode}
+                            onChange={(e) => setDrawerReferralCode(e.target.value.toUpperCase())}
+                            className="flex-1 px-3 py-2 rounded-lg border border-stitch-border dark:border-stitch-border/30 text-center font-bold tracking-wider text-stitch-ink bg-white dark:bg-stitch-cream/50 text-xs focus:border-stitch-gold focus:outline-none placeholder:font-normal placeholder:tracking-normal"
+                          />
+                          <button
+                            type="submit"
+                            disabled={applyingDrawerReferral || !drawerReferralCode.trim()}
+                            className="px-4 py-2 bg-stitch-ink-dark dark:bg-stitch-gold text-white dark:text-stitch-ink-dark text-xs font-semibold rounded-lg hover:bg-stitch-gold hover:text-stitch-ink-dark disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all flex items-center justify-center min-w-[70px]"
+                          >
+                            {applyingDrawerReferral ? (
+                              <div className="w-3.5 h-3.5 border-2 border-white dark:border-stitch-ink-dark border-t-transparent rounded-full animate-spin" />
+                            ) : (
+                              "Redeem"
+                            )}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {user?.role === "super_admin" && (
                 <Link
                   href="/admin"
@@ -508,16 +652,20 @@ export function Navbar() {
           <div 
             onClick={() => {
               setShowReferralModal(false);
-              localStorage.setItem("stitchit_referral_dismissed", "true");
+              if (user?.id) {
+                localStorage.setItem(`stitchit_referral_dismissed_${user.id}`, "true");
+              }
             }}
             className="absolute inset-0 bg-black/60 backdrop-blur-md"
           />
 
-          <div className="relative bg-white border border-stitch-border max-w-md w-full rounded-2xl p-6 shadow-2xl text-center z-10 animate-in fade-in zoom-in-95 duration-200">
+          <div className="relative bg-white dark:bg-stitch-cream border border-stitch-border dark:border-stitch-border/30 max-w-md w-full rounded-2xl p-6 shadow-2xl text-center z-10 animate-in fade-in zoom-in-95 duration-200">
             <button
               onClick={() => {
                 setShowReferralModal(false);
-                localStorage.setItem("stitchit_referral_dismissed", "true");
+                if (user?.id) {
+                  localStorage.setItem(`stitchit_referral_dismissed_${user.id}`, "true");
+                }
               }}
               className="absolute top-4 right-4 text-stitch-muted hover:text-stitch-ink p-1 cursor-pointer transition-colors"
             >
@@ -532,10 +680,10 @@ export function Navbar() {
               </svg>
             </div>
 
-            <h3 className="font-serif text-xl text-stitch-dark font-medium mb-2">
+            <h3 className="font-heading text-xl text-stitch-ink font-medium mb-2">
               Were you referred?
             </h3>
-            <p className="text-stitch-dark/70 text-xs leading-relaxed mb-6">
+            <p className="text-stitch-muted text-xs leading-relaxed mb-6 font-medium">
               Enter a referral code from a friend to link your accounts. You'll both receive exclusive perks and discounts!
             </p>
 
@@ -555,7 +703,15 @@ export function Navbar() {
                   if (res.ok && result.success) {
                     toast.success(`Success! Connected to campaign "${result.data.campaignName}"`);
                     setShowReferralModal(false);
-                    localStorage.setItem("stitchit_referral_dismissed", "true");
+                    if (user?.id) {
+                      localStorage.setItem(`stitchit_referral_dismissed_${user.id}`, "true");
+                    }
+                    setReferralStatus({
+                      hasApplied: true,
+                      code: result.data.code,
+                      campaignName: result.data.campaignName,
+                      discountPercentage: result.data.discountPercentage,
+                    });
                   } else {
                     toast.error(result.error?.message || "Invalid or expired referral code.");
                   }
@@ -572,7 +728,7 @@ export function Navbar() {
                 placeholder="ENTER REFERRAL CODE"
                 value={referralCode}
                 onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                className="w-full px-4 py-3 rounded-lg border border-stitch-border text-center font-bold tracking-widest text-stitch-dark focus:border-stitch-gold focus:outline-none bg-stitch-cream/10"
+                className="w-full px-4 py-3 rounded-lg border border-stitch-border dark:border-stitch-border/30 text-center font-bold tracking-widest text-stitch-ink bg-stitch-cream/10 dark:bg-stitch-surface focus:border-stitch-gold focus:outline-none"
               />
 
               <div className="flex gap-3">
@@ -580,19 +736,21 @@ export function Navbar() {
                   type="button"
                   onClick={() => {
                     setShowReferralModal(false);
-                    localStorage.setItem("stitchit_referral_dismissed", "true");
+                    if (user?.id) {
+                      localStorage.setItem(`stitchit_referral_dismissed_${user.id}`, "true");
+                    }
                   }}
-                  className="flex-1 py-3 border border-stitch-border text-stitch-dark font-medium rounded-lg text-sm hover:bg-stitch-cream/20 cursor-pointer transition-colors"
+                  className="flex-1 py-3 border border-stitch-border dark:border-stitch-border/30 text-stitch-ink font-medium rounded-lg text-sm hover:bg-stitch-cream/20 cursor-pointer transition-colors"
                 >
                   Skip
                 </button>
                 <button
                   type="submit"
                   disabled={applyingReferral || !referralCode.trim()}
-                  className="flex-1 py-3 bg-stitch-gold text-white font-medium rounded-lg text-sm hover:bg-stitch-gold/90 cursor-pointer transition-colors shadow-sm disabled:bg-stitch-gold/50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+                  className="flex-1 py-3 bg-stitch-gold text-stitch-ink-dark font-medium rounded-lg text-sm hover:bg-stitch-gold/90 cursor-pointer transition-colors shadow-sm disabled:bg-stitch-gold/50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                 >
                   {applyingReferral ? (
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-stitch-ink-dark border-t-transparent rounded-full animate-spin" />
                   ) : (
                     "Apply Code"
                   )}

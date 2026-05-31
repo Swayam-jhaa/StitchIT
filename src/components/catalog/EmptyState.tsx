@@ -40,7 +40,7 @@ export function EmptyState({
       {ctaLabel && ctaHref && (
         <a
           href={ctaHref}
-          className="inline-flex items-center gap-2 rounded-full bg-stitch-ink text-white px-6 py-3 text-sm font-medium transition-all duration-200 hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg"
+          className="inline-flex items-center gap-2 rounded-full bg-stitch-ink-dark text-white px-6 py-3 text-sm font-medium transition-all duration-200 hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg"
         >
           {ctaLabel}
         </a>

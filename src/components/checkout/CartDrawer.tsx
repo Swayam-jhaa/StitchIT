@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/providers/CartProvider";
 import { SafeImage } from "@/components/ui/SafeImage";
+import { Scissors } from "lucide-react";
+
 
 export function CartDrawer() {
   const router = useRouter();
@@ -48,7 +50,8 @@ export function CartDrawer() {
           isDrawerOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between p-6 border-b border-stitch-border bg-white/50">
+        <div className="flex items-center justify-between p-6 border-b border-stitch-border bg-white/50 dark:bg-stitch-cream/50 backdrop-blur-md transition-colors duration-300">
+
           <h2 className="font-heading text-2xl font-semibold text-stitch-ink flex items-center gap-2">
             Your Cart
             <span className="text-sm bg-stitch-gold/10 text-stitch-gold px-2 py-0.5 rounded-full font-medium">
@@ -82,21 +85,24 @@ export function CartDrawer() {
                   setIsDrawerOpen(false);
                   router.push("/products");
                 }}
-                className="mt-6 rounded-full border border-stitch-border px-6 py-2.5 text-sm font-medium hover:border-stitch-ink transition-colors"
+                className="mt-6 rounded-full border border-stitch-border px-6 py-2.5 text-sm font-medium hover:border-stitch-ink-dark transition-colors"
               >
                 Shop Now
               </button>
             </div>
           ) : (
             cart.map((item) => (
-              <div key={`${item.productId}-${item.variantId}`} className="flex gap-4 p-4 border border-stitch-border rounded-xl bg-white shadow-xs">
-                <div className="w-20 h-24 shrink-0 bg-stitch-cream rounded-lg overflow-hidden relative">
+              <div key={`${item.productId}-${item.variantId}`} className="flex gap-4 p-4 border border-stitch-border rounded-xl bg-white dark:bg-stitch-cream/50 shadow-xs transition-colors duration-300">
+                <div className="w-20 h-24 shrink-0 bg-stitch-cream dark:bg-stitch-cream/10 border border-stitch-border/30 rounded-lg overflow-hidden relative">
                   {item.image ? (
                     <SafeImage src={item.image} alt={item.name} fill className="object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-2xl">👗</div>
+                    <div className="w-full h-full bg-stitch-gold/5 flex items-center justify-center text-stitch-gold">
+                      <Scissors className="w-6 h-6 animate-pulse" />
+                    </div>
                   )}
                 </div>
+
                 <div className="flex flex-col flex-1">
                   <div className="flex justify-between items-start">
                     <div>
@@ -151,16 +157,17 @@ export function CartDrawer() {
         </div>
 
         {cart.length > 0 && (
-          <div className="p-6 border-t border-stitch-border bg-white">
+          <div className="p-6 border-t border-stitch-border bg-white dark:bg-stitch-cream/95 backdrop-blur-md transition-colors duration-300">
             <div className="flex justify-between items-center mb-6">
               <span className="text-stitch-muted font-medium">Subtotal</span>
               <span className="font-heading text-2xl font-semibold text-stitch-ink">
+
                 ₹{cartTotal.toLocaleString("en-IN")}
               </span>
             </div>
             <button
               onClick={handleCheckout}
-              className="w-full rounded-full bg-stitch-ink text-white py-4 text-sm font-medium tracking-wide hover:bg-stitch-gold-dark hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5"
+              className="w-full rounded-full bg-stitch-ink-dark text-white py-4 text-sm font-medium tracking-wide hover:bg-stitch-gold-dark hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5"
             >
               Proceed to Checkout
             </button>

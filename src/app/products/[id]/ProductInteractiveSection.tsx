@@ -231,7 +231,7 @@ export function ProductInteractiveSection({ product }: Props) {
               </p>
               <Link
                 href={`/login?redirect=/products/${product.slug}`}
-                className="inline-flex rounded-full bg-stitch-ink text-white px-5 py-2 text-xs font-medium transition-colors hover:bg-stitch-gold-dark"
+                className="inline-flex rounded-full bg-stitch-ink-dark text-white px-5 py-2 text-xs font-medium transition-colors hover:bg-stitch-gold-dark"
               >
                 Login to Continue
               </Link>
@@ -246,7 +246,7 @@ export function ProductInteractiveSection({ product }: Props) {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                className="inline-flex rounded-full bg-stitch-gold-dark text-white px-5 py-2.5 text-xs font-medium transition-all hover:bg-stitch-ink cursor-pointer"
+                className="inline-flex rounded-full bg-stitch-gold-dark text-white px-5 py-2.5 text-xs font-medium transition-all hover:bg-stitch-ink-dark cursor-pointer"
               >
                 Create Measurement Profile
               </button>
@@ -341,7 +341,7 @@ export function ProductInteractiveSection({ product }: Props) {
           type="button"
           onClick={handleCheckout}
           disabled={authLoading}
-          className="w-full rounded-full bg-stitch-ink text-white py-4 text-sm font-medium transition-all hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50 disabled:-translate-y-0 cursor-pointer"
+          className="w-full rounded-full bg-stitch-ink-dark text-white py-4 text-sm font-medium transition-all hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50 disabled:-translate-y-0 cursor-pointer"
         >
           {!isAuthenticated
             ? "Log In to Order"

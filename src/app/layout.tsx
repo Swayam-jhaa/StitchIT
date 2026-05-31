@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, DM_Sans, DM_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { CartProvider } from "@/components/providers/CartProvider";
+import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { CartDrawer } from "@/components/checkout/CartDrawer";
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
@@ -46,15 +47,18 @@ export default function RootLayout({
         className={`${cormorant.variable} ${dmSans.variable} ${dmMono.variable} h-full antialiased`}
       >
         <body className="min-h-full flex flex-col font-sans">
-          <AuthProvider>
-            <CartProvider>
-              {children}
-              <CartDrawer />
-            </CartProvider>
-          </AuthProvider>
+          <ThemeProvider>
+            <AuthProvider>
+              <CartProvider>
+                {children}
+                <CartDrawer />
+              </CartProvider>
+            </AuthProvider>
+          </ThemeProvider>
         </body>
       </html>
     </ClerkProvider>
   );
 }
+
 

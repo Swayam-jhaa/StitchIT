@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { animate } from "animejs";
+
+
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { AnimatedContainer } from "@/components/ui/AnimatedContainer";
 
@@ -28,8 +30,45 @@ interface HomeClientProps {
 }
 
 export function HomeClient({ featuredProducts }: HomeClientProps) {
+  const [activeTestimonial, setActiveTestimonial] = useState(0);
+  const testimonialCardRef = useRef<HTMLDivElement>(null);
+
+  const testimonials = [
+    {
+      text: "Finally, a tailor who gets my measurements right the first time. The Anarkali I ordered fits like a dream.",
+      name: "Priya Raghunath",
+      loc: "Mumbai, Maharashtra",
+      init: "PR",
+    },
+    {
+      text: "I was skeptical about pay-after-delivery but StitchIT delivered flawlessly. My lehenga was stunning.",
+      name: "Anjali Kapoor",
+      loc: "Delhi, NCR",
+      init: "AK",
+    },
+    {
+      text: "The measurement system is gold. Professional, quick, and my shirt fits better than anything off the rack.",
+      name: "Rahul Sharma",
+      loc: "Bangalore, Karnataka",
+      init: "RS",
+    },
+  ];
+
+  useEffect(() => {
+    if (testimonialCardRef.current) {
+      animate(testimonialCardRef.current, {
+        opacity: [0, 1],
+        scale: [0.97, 1],
+        translateY: [15, 0],
+        duration: 500,
+        easing: "easeOutQuad",
+      });
+    }
+  }, [activeTestimonial]);
+
   // Float animations for hero absolute visual cards
   useEffect(() => {
+
     animate(".hero-float-card-1", {
       translateY: [-8, 8],
       direction: "alternate",
@@ -133,9 +172,12 @@ export function HomeClient({ featuredProducts }: HomeClientProps) {
   }, []);
 
   return (
-    <div className="overflow-x-hidden">
+    <div className="overflow-x-hidden bg-stitch-surface transition-colors duration-300">
       {/* HERO */}
-      <div className="px-8 md:px-16 pt-16 md:pt-24 pb-16 md:pb-24 max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-20 items-center">
+      <div className="relative overflow-hidden border-b border-stitch-border/30">
+        <div className="absolute inset-0 bg-stitch-weave pointer-events-none" />
+        <div className="px-8 md:px-16 pt-16 md:pt-24 pb-16 md:pb-24 max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-20 items-center relative z-10">
+
         <div>
           <AnimatedContainer type="fade-up" delay={100} triggerOnScroll={false}>
             <div className="inline-flex items-center gap-2 bg-stitch-cream border border-stitch-gold-light rounded-full px-4 py-1.5 text-xs font-medium text-stitch-gold-dark uppercase tracking-wider mb-6 select-none">
@@ -162,13 +204,13 @@ export function HomeClient({ featuredProducts }: HomeClientProps) {
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/products"
-                className="inline-flex items-center gap-2 rounded-full bg-stitch-ink text-white px-7 py-3.5 text-sm font-medium transition-all hover:bg-stitch-gold hover:text-stitch-ink hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
+                className="inline-flex items-center gap-2 rounded-full bg-stitch-ink-dark text-white dark:bg-stitch-gold dark:text-stitch-ink-dark px-7 py-3.5 text-sm font-medium transition-all hover:bg-stitch-gold hover:text-stitch-ink-dark hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
               >
                 📤 Explore Collection
               </Link>
               <Link
                 href="/measurements"
-                className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-stitch-border bg-transparent text-stitch-ink px-7 py-3.5 text-sm font-medium transition-all hover:border-stitch-ink hover:bg-stitch-cream hover:-translate-y-0.5 active:translate-y-0"
+                className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-stitch-border bg-transparent text-stitch-ink px-7 py-3.5 text-sm font-medium transition-all hover:border-stitch-ink-dark hover:bg-stitch-cream hover:-translate-y-0.5 active:translate-y-0"
               >
                 📐 My Measurements
               </Link>
@@ -262,7 +304,7 @@ export function HomeClient({ featuredProducts }: HomeClientProps) {
 
           {/* Card 3 */}
           <div className="hero-parallax-wrapper" style={{ position: 'absolute', top: '200px', left: '60px', zIndex: 30 }}>
-            <div className="hero-float-card-3 bg-stitch-ink text-white rounded-xl p-4 px-5 shadow-lg select-none border border-stitch-ink2">
+            <div className="hero-float-card-3 bg-stitch-ink-dark text-white rounded-xl p-4 px-5 shadow-lg select-none border border-stitch-ink-dark2-dark">
               <div className="text-[11px] text-white/50 mb-1 tracking-wider uppercase">DELIVERY</div>
               <div className="text-[15px] font-semibold text-stitch-gold-light">
                 Pay After Delivery 📦
@@ -274,9 +316,11 @@ export function HomeClient({ featuredProducts }: HomeClientProps) {
           </div>
         </div>
       </div>
+      </div>
 
       {/* STATS BAR */}
-      <div className="bg-stitch-ink py-8 px-8 md:px-16 border-y border-stitch-ink2">
+
+      <div className="bg-stitch-ink-dark py-8 px-8 md:px-16 border-y border-stitch-ink-dark2-dark text-white">
         <div className="max-w-[1400px] mx-auto flex flex-wrap justify-center gap-12 md:gap-20">
           {[
             { class: "stat-counter-4", valVal: "0K+", label: "Orders Completed" },
@@ -347,12 +391,13 @@ export function HomeClient({ featuredProducts }: HomeClientProps) {
           ].map((step) => (
             <div
               key={step.num}
-              className="bg-white border border-stitch-border rounded-[20px] p-8 relative overflow-hidden group transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_45px_rgba(0,0,0,0.06)]"
+              className="bg-white/80 dark:bg-stitch-cream/5 border border-stitch-border rounded-[20px] p-8 relative overflow-hidden group transition-all duration-300 hover:-translate-y-1.5 hover:shadow-gold-glow hover:border-stitch-gold/30 backdrop-blur-md"
             >
               <div className="font-heading text-6xl font-light text-stitch-border/60 absolute top-4 right-5 leading-none select-none group-hover:scale-105 group-hover:text-stitch-gold/20 transition-all duration-500">
                 {step.num}
               </div>
-              <div className="w-12 h-12 bg-stitch-cream rounded-xl flex items-center justify-center text-2xl mb-5 group-hover:bg-stitch-gold-light/40 transition-colors duration-300 select-none">
+              <div className="w-12 h-12 bg-stitch-cream dark:bg-stitch-cream/10 rounded-xl flex items-center justify-center text-2xl mb-5 group-hover:bg-stitch-gold-light/40 transition-colors duration-300 select-none">
+
                 {step.icon}
               </div>
               <div className="font-heading text-xl font-medium mb-2.5 text-stitch-ink">
@@ -386,7 +431,7 @@ export function HomeClient({ featuredProducts }: HomeClientProps) {
               <AnimatedContainer type="fade-in" delay={250}>
                 <Link
                   href="/products"
-                  className="hidden md:inline-flex items-center gap-2 rounded-full border-[1.5px] border-stitch-border bg-white text-stitch-ink px-6 py-3 text-sm font-medium transition-all hover:bg-stitch-cream hover:border-stitch-ink hover:-translate-y-0.5"
+                  className="hidden md:inline-flex items-center gap-2 rounded-full border-[1.5px] border-stitch-border bg-white text-stitch-ink px-6 py-3 text-sm font-medium transition-all hover:bg-stitch-cream hover:border-stitch-ink-dark hover:-translate-y-0.5"
                 >
                   View All →
                 </Link>
@@ -403,9 +448,10 @@ export function HomeClient({ featuredProducts }: HomeClientProps) {
       )}
 
       {/* TESTIMONIALS */}
-      <div className="bg-stitch-cream/20 px-8 md:px-16 py-20 border-b border-stitch-border">
-        <div className="max-w-[1400px] mx-auto">
-          <div className="text-center mb-16">
+      <div className="bg-stitch-cream/20 px-8 md:px-16 py-24 border-b border-stitch-border relative overflow-hidden">
+        <div className="absolute inset-0 bg-stitch-lines pointer-events-none" />
+        <div className="max-w-[850px] mx-auto relative z-10">
+          <div className="text-center mb-12">
             <AnimatedContainer type="fade-up" delay={50}>
               <div className="text-[11px] font-semibold text-stitch-gold-dark uppercase tracking-[2px] mb-3">
                 Customer Love
@@ -418,51 +464,81 @@ export function HomeClient({ featuredProducts }: HomeClientProps) {
             </AnimatedContainer>
           </div>
 
-          <AnimatedContainer type="stagger-fade-up" staggerDelay={120} className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              {
-                text: "Finally, a tailor who gets my measurements right the first time. The Anarkali I ordered fits like a dream.",
-                name: "Priya Raghunath",
-                loc: "Mumbai, Maharashtra",
-                init: "PR",
-              },
-              {
-                text: "I was skeptical about pay-after-delivery but StitchIT delivered flawlessly. My lehenga was stunning.",
-                name: "Anjali Kapoor",
-                loc: "Delhi, NCR",
-                init: "AK",
-              },
-              {
-                text: "The measurement system is gold. Professional, quick, and my shirt fits better than anything off the rack.",
-                name: "Rahul Sharma",
-                loc: "Bangalore, Karnataka",
-                init: "RS",
-              },
-            ].map((t, i) => (
-              <div
-                key={i}
-                className="bg-white border border-stitch-border rounded-[20px] p-8 shadow-sm hover:shadow-[0_20px_45px_rgba(0,0,0,0.04)] transition-all duration-300"
-              >
-                <div className="text-stitch-gold text-sm tracking-widest mb-4 select-none">
-                  ★★★★★
+          <div className="relative">
+            {/* Active Testimonial Card */}
+            <div
+              ref={testimonialCardRef}
+              className="bg-white/70 dark:bg-stitch-ink-dark/65 backdrop-blur-xl border border-stitch-border rounded-[24px] p-8 md:p-12 shadow-gold-glow relative transition-colors duration-300"
+            >
+              {/* Large Quotes Icon */}
+              <span className="absolute top-6 left-6 font-serif text-8xl text-stitch-gold/15 select-none leading-none">
+                “
+              </span>
+              
+              <div className="text-stitch-gold text-base tracking-widest mb-6 flex justify-center md:justify-start select-none">
+                ★★★★★
+              </div>
+
+              <p className="font-heading text-xl md:text-2xl text-stitch-ink2 leading-relaxed mb-8 italic font-light text-center md:text-left relative z-10">
+                &ldquo;{testimonials[activeTestimonial].text}&rdquo;
+              </p>
+
+              <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-6 border-t border-stitch-border/50">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-full bg-stitch-gold/10 border border-stitch-gold/20 flex items-center justify-center text-base font-semibold text-stitch-gold-dark select-none shadow-sm">
+                    {testimonials[activeTestimonial].init}
+                  </div>
+                  <div className="text-center md:text-left">
+                    <div className="text-base font-medium text-stitch-ink">{testimonials[activeTestimonial].name}</div>
+                    <div className="text-xs text-stitch-muted mt-0.5">{testimonials[activeTestimonial].loc}</div>
+                  </div>
                 </div>
-                <p className="font-heading text-lg text-stitch-ink2 leading-relaxed mb-6 italic font-light">
-                  &ldquo;{t.text}&rdquo;
-                </p>
+
+                {/* Navigation Buttons */}
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-stitch-gold-light/40 flex items-center justify-center text-sm font-semibold text-stitch-gold-dark select-none">
-                    {t.init}
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium text-stitch-ink">{t.name}</div>
-                    <div className="text-xs text-stitch-muted">{t.loc}</div>
-                  </div>
+                  <button
+                    onClick={() =>
+                      setActiveTestimonial((prev) =>
+                        prev === 0 ? testimonials.length - 1 : prev - 1
+                      )
+                    }
+                    className="w-10 h-10 rounded-full border border-stitch-border hover:border-stitch-gold bg-white dark:bg-stitch-cream hover:bg-stitch-cream/50 hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center cursor-pointer transition-all text-stitch-ink"
+                    aria-label="Previous Testimonial"
+                  >
+                    ←
+                  </button>
+                  <button
+                    onClick={() =>
+                      setActiveTestimonial((prev) =>
+                        prev === testimonials.length - 1 ? 0 : prev + 1
+                      )
+                    }
+                    className="w-10 h-10 rounded-full border border-stitch-border hover:border-stitch-gold bg-white dark:bg-stitch-cream hover:bg-stitch-cream/50 hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center cursor-pointer transition-all text-stitch-ink"
+                    aria-label="Next Testimonial"
+                  >
+                    →
+                  </button>
                 </div>
               </div>
-            ))}
-          </AnimatedContainer>
+            </div>
+
+            {/* Dot Indicators */}
+            <div className="flex justify-center gap-2 mt-8">
+              {testimonials.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setActiveTestimonial(i)}
+                  className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                    activeTestimonial === i ? "w-6 bg-stitch-gold" : "w-2 bg-stitch-border"
+                  }`}
+                  aria-label={`Go to testimonial ${i + 1}`}
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
+
 
       {/* WHY STITCHIT */}
       <div className="px-8 md:px-16 py-20 max-w-[1400px] mx-auto">
@@ -499,8 +575,9 @@ export function HomeClient({ featuredProducts }: HomeClientProps) {
           ].map((f, i) => (
             <div
               key={i}
-              className="p-7 border border-stitch-border rounded-[20px] bg-white shadow-sm hover:shadow-[0_20px_45px_rgba(0,0,0,0.04)] transition-all duration-300"
+              className="p-7 border border-stitch-border rounded-[20px] bg-white/80 dark:bg-stitch-cream/5 shadow-sm hover:shadow-gold-glow hover:border-stitch-gold/30 transition-all duration-300 backdrop-blur-md"
             >
+
               <div className="text-3xl mb-4 select-none">{f.icon}</div>
               <div className="font-heading text-xl font-medium mb-2 text-stitch-ink">
                 {f.title}

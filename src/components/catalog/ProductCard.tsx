@@ -48,7 +48,7 @@ export function ProductCard({
   return (
     <Link
       href={`/products/${slug}`}
-      className="group block bg-white border border-stitch-border rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(0,0,0,0.06)]"
+      className="group block bg-white/80 dark:bg-stitch-cream/40 border border-stitch-border dark:border-stitch-border/30 rounded-2xl overflow-hidden transition-all duration-500 hover:-translate-y-1.5 hover:shadow-gold-glow hover:border-stitch-gold/40 backdrop-blur-md"
     >
       {/* Image / Placeholder — matches .garment-preview */}
       <div className="relative w-full h-52 overflow-hidden">
@@ -56,13 +56,13 @@ export function ProductCard({
           src={firstImageUrl}
           alt={firstImageAlt || name}
           fill
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
+          className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
         />
 
         {/* Featured badge */}
         {isFeatured && (
-          <div className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-stitch-ink text-white px-3 py-1 text-[11px] font-semibold tracking-wide uppercase">
+          <div className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-stitch-ink-dark/80 dark:bg-stitch-gold-dark/95 backdrop-blur-sm text-white px-3 py-1 text-[10px] font-semibold tracking-wide uppercase border border-white/10 shadow-sm">
             ✦ Featured
           </div>
         )}
@@ -72,13 +72,13 @@ export function ProductCard({
       <div className="p-5">
         {/* Category pill — matches .tag-pill */}
         {categoryName && (
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-stitch-cream border border-stitch-gold-light px-3 py-1 text-[11px] font-medium text-stitch-gold-dark mb-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-stitch-cream/60 dark:bg-stitch-gold/10 border border-stitch-gold-light/40 dark:border-stitch-gold/20 px-3 py-1 text-[11px] font-medium text-stitch-gold-dark dark:text-stitch-gold mb-2 transition-colors">
             ✓ {categoryName}
           </div>
         )}
 
         {/* Product name — matches serif heading style */}
-        <h3 className="font-heading text-lg font-medium text-stitch-ink leading-snug mb-1.5 tracking-tight">
+        <h3 className="font-heading text-lg font-medium text-stitch-ink leading-snug mb-1.5 tracking-tight group-hover:text-stitch-gold-dark dark:group-hover:text-stitch-gold transition-colors">
           {name}
         </h3>
 
@@ -93,7 +93,7 @@ export function ProductCard({
         </div>
 
         {/* Footer meta — delivery estimate + variant count */}
-        <div className="flex items-center justify-between text-xs text-stitch-muted">
+        <div className="flex items-center justify-between text-xs text-stitch-muted border-t border-stitch-border/30 pt-3 mt-1">
           {deliveryDaysMin !== null && deliveryDaysMax !== null ? (
             <span className="inline-flex items-center gap-1">
               📦 {deliveryDaysMin}–{deliveryDaysMax} days
@@ -115,4 +115,5 @@ export function ProductCard({
       </div>
     </Link>
   );
+
 }

@@ -11,7 +11,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-stitch-surface flex">
       {/* Left — branding panel */}
-      <div className="hidden lg:flex lg:w-[45%] bg-stitch-ink p-12 flex-col justify-between relative overflow-hidden">
+      <div className="hidden lg:flex lg:w-[45%] bg-stitch-ink-dark p-12 flex-col justify-between relative overflow-hidden">
         {/* Decorative elements */}
         <div className="absolute top-0 right-0 w-[400px] h-[400px] rounded-full bg-stitch-gold/5 -translate-y-1/2 translate-x-1/2" />
         <div className="absolute bottom-0 left-0 w-[300px] h-[300px] rounded-full bg-stitch-gold/5 translate-y-1/2 -translate-x-1/2" />
@@ -66,7 +66,7 @@ export default function LoginPage() {
               headerSubtitle: "text-sm text-stitch-muted",
               socialButtonsBlockButton: "rounded-full border border-stitch-border bg-white text-stitch-ink hover:bg-stitch-cream transition-all py-3.5",
               socialButtonsBlockButtonText: "font-medium text-sm text-stitch-ink",
-              formButtonPrimary: "rounded-full bg-stitch-ink text-white hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg transition-all py-3.5 text-sm font-medium",
+              formButtonPrimary: "rounded-full bg-stitch-ink-dark text-white hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg transition-all py-3.5 text-sm font-medium",
               formFieldInput: "rounded-xl border border-stitch-border bg-white text-stitch-ink placeholder:text-stitch-muted/60 focus:outline-none focus:ring-2 focus:ring-stitch-gold/40 focus:border-stitch-gold transition-all px-4 py-3.5",
               formFieldLabel: "text-sm font-medium text-stitch-ink mb-2",
               footerActionLink: "text-stitch-gold-dark hover:text-stitch-ink font-medium transition-colors",

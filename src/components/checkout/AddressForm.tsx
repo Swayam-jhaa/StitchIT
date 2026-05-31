@@ -204,14 +204,14 @@ export function AddressForm({ onSuccess, onCancel }: Props) {
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-full border border-stitch-border px-6 py-2.5 text-sm font-medium text-stitch-ink hover:border-stitch-ink transition-colors cursor-pointer"
+          className="rounded-full border border-stitch-border px-6 py-2.5 text-sm font-medium text-stitch-ink hover:border-stitch-ink-dark transition-colors cursor-pointer"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={submitting}
-          className="rounded-full bg-stitch-ink text-white px-6 py-2.5 text-sm font-medium transition-all hover:bg-stitch-gold-dark disabled:opacity-50 cursor-pointer"
+          className="rounded-full bg-stitch-ink-dark text-white px-6 py-2.5 text-sm font-medium transition-all hover:bg-stitch-gold-dark disabled:opacity-50 cursor-pointer"
         >
           {submitting ? "Saving..." : "Save Address"}
         </button>

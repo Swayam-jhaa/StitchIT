@@ -11,6 +11,8 @@ import { animate } from "animejs";
 import { toast } from "sonner";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { MeasurementForm } from "@/components/measurements/MeasurementForm";
+import { Scissors } from "lucide-react";
+
 
 interface Address {
   id: string;
@@ -332,7 +334,7 @@ export function CheckoutClient() {
             {/* 1. DELIVERY ADDRESS */}
             <section className="bg-white border border-stitch-border rounded-[20px] p-6 md:p-8">
               <h2 className="font-heading text-xl font-medium mb-6 flex items-center gap-2">
-                <span className="w-7 h-7 rounded-full bg-stitch-ink text-white text-xs flex items-center justify-center font-bold">
+                <span className="w-7 h-7 rounded-full bg-stitch-ink-dark text-white text-xs flex items-center justify-center font-bold">
                   1
                 </span>
                 Delivery Address
@@ -351,7 +353,7 @@ export function CheckoutClient() {
                   </p>
                   <button
                     onClick={() => setShowAddressForm(true)}
-                    className="inline-flex items-center gap-2 rounded-full bg-stitch-ink text-white px-6 py-3 text-sm font-medium cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-full bg-stitch-ink-dark text-white px-6 py-3 text-sm font-medium cursor-pointer"
                   >
                     + Add Address
                   </button>
@@ -421,7 +423,7 @@ export function CheckoutClient() {
             {/* 2. PAYMENT METHOD */}
             <section className="bg-white border border-stitch-border rounded-[20px] p-6 md:p-8">
               <h2 className="font-heading text-xl font-medium mb-6 flex items-center gap-2">
-                <span className="w-7 h-7 rounded-full bg-stitch-ink text-white text-xs flex items-center justify-center font-bold">
+                <span className="w-7 h-7 rounded-full bg-stitch-ink-dark text-white text-xs flex items-center justify-center font-bold">
                   2
                 </span>
                 Payment Method
@@ -504,13 +506,16 @@ export function CheckoutClient() {
                         key={item.productId}
                         className="flex gap-3 pb-4 border-b border-stitch-border last:border-0"
                       >
-                        <div className="w-16 h-16 bg-stitch-cream rounded-xl flex items-center justify-center text-2xl shrink-0 relative overflow-hidden">
+                        <div className="w-16 h-16 bg-stitch-cream dark:bg-stitch-cream/10 rounded-xl flex items-center justify-center shrink-0 relative overflow-hidden border border-stitch-border/30">
                           {item.image ? (
                             <SafeImage src={item.image} alt={item.name} fill className="object-cover" />
                           ) : (
-                            "👗"
+                            <div className="w-full h-full bg-stitch-gold/5 flex items-center justify-center text-stitch-gold">
+                              <Scissors className="w-6 h-6 animate-pulse" />
+                            </div>
                           )}
                         </div>
+
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-medium truncate">
                             {item.name}
@@ -632,7 +637,7 @@ export function CheckoutClient() {
                   <button
                     onClick={handlePlaceOrder}
                     disabled={submitting || !selectedAddress || cart.length === 0}
-                    className="w-full rounded-full bg-stitch-ink text-white py-4 text-sm font-medium transition-all hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50 disabled:translate-y-0 cursor-pointer"
+                    className="w-full rounded-full bg-stitch-ink-dark text-white py-4 text-sm font-medium transition-all hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50 disabled:translate-y-0 cursor-pointer"
                   >
                     {submitting ? (
                       <span className="flex items-center justify-center gap-2">

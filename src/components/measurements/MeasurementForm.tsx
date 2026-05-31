@@ -417,14 +417,14 @@ export function MeasurementForm({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-full border border-stitch-border px-6 py-3 text-sm font-medium text-stitch-ink hover:border-stitch-ink transition-colors cursor-pointer"
+            className="rounded-full border border-stitch-border px-6 py-3 text-sm font-medium text-stitch-ink hover:border-stitch-ink-dark transition-colors cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-full bg-stitch-ink text-white px-8 py-3 text-sm font-medium transition-all hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50 cursor-pointer"
+            className="rounded-full bg-stitch-ink-dark text-white px-8 py-3 text-sm font-medium transition-all hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50 cursor-pointer"
           >
             {submitting ? (
               <span className="flex items-center gap-2">

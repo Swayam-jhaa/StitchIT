@@ -144,7 +144,7 @@ export function MeasurementsClient() {
                 setEditingProfile(null);
                 setShowForm(true);
               }}
-              className="inline-flex items-center gap-2 rounded-full bg-stitch-ink text-white px-6 py-3 text-sm font-medium transition-all hover:bg-stitch-gold hover:text-stitch-ink hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full bg-stitch-ink-dark text-white px-6 py-3 text-sm font-medium transition-all hover:bg-stitch-gold hover:text-stitch-ink hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-95 cursor-pointer"
             >
               + New Profile
             </button>
@@ -203,7 +203,7 @@ export function MeasurementsClient() {
               </p>
               <button
                 onClick={() => setShowForm(true)}
-                className="inline-flex items-center gap-2 rounded-full bg-stitch-ink text-white px-6 py-3 text-sm font-medium transition-all hover:bg-stitch-gold hover:text-stitch-ink active:scale-95 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-stitch-ink-dark text-white px-6 py-3 text-sm font-medium transition-all hover:bg-stitch-gold hover:text-stitch-ink active:scale-95 cursor-pointer"
               >
                 + Create First Profile
               </button>
@@ -267,7 +267,7 @@ export function MeasurementsClient() {
                       setEditingProfile(profile);
                       setShowForm(true);
                     }}
-                    className="flex-1 text-center py-2 text-sm font-medium text-stitch-ink border border-stitch-border rounded-full hover:border-stitch-ink hover:bg-stitch-cream transition-colors cursor-pointer"
+                    className="flex-1 text-center py-2 text-sm font-medium text-stitch-ink border border-stitch-border rounded-full hover:border-stitch-ink-dark hover:bg-stitch-cream transition-colors cursor-pointer"
                   >
                     Edit
                   </button>

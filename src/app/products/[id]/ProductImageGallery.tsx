@@ -102,7 +102,7 @@ export function ProductImageGallery({
 
         {/* Featured badge */}
         {isFeatured && (
-          <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-stitch-ink text-white px-4 py-1.5 text-xs font-semibold tracking-wide uppercase shadow-sm select-none pointer-events-none">
+          <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-stitch-ink-dark text-white px-4 py-1.5 text-xs font-semibold tracking-wide uppercase shadow-sm select-none pointer-events-none">
             ✦ Featured
           </div>
         )}

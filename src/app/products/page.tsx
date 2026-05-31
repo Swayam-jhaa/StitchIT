@@ -39,19 +39,25 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
 
   return (
     <SiteShell>
-      {/* Page header — matches reference .section pattern */}
-      <AnimatedContainer type="stagger-fade-up" className="px-8 md:px-16 pt-16 pb-8 max-w-[1400px] mx-auto">
-        <div className="text-[11px] font-semibold text-stitch-gold-dark uppercase tracking-[2px] mb-4">
-          Our Collection
-        </div>
-        <h1 className="font-heading text-4xl md:text-5xl font-light text-stitch-ink tracking-tight mb-4">
-          Tailored for You
-        </h1>
-        <p className="text-base text-stitch-muted max-w-lg leading-relaxed">
-          Browse our curated selection of premium garments. Each piece is crafted
-          to your exact measurements by expert tailors.
-        </p>
-      </AnimatedContainer>
+      {/* Page header banner with weave background */}
+      <div className="relative overflow-hidden border-b border-stitch-border/30 dark:border-stitch-border/10 bg-stitch-cream/20 dark:bg-stitch-cream/2 mb-10 border-t-[0.5px]">
+        {/* Weave pattern */}
+        <div className="absolute inset-0 bg-stitch-weave pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-stitch-surface to-transparent pointer-events-none" />
+        
+        <AnimatedContainer type="stagger-fade-up" className="px-8 md:px-16 pt-20 pb-20 max-w-[1400px] mx-auto relative z-10">
+          <div className="text-[11px] font-bold text-stitch-gold uppercase tracking-[3px] mb-3 flex items-center gap-2">
+            <span className="w-8 h-[1px] bg-stitch-gold" />
+            <span>Exquisite Tailoring</span>
+          </div>
+          <h1 className="font-heading text-4xl md:text-6xl font-light text-stitch-ink tracking-tight mb-4">
+            The Atelier Collection
+          </h1>
+          <p className="text-sm md:text-base text-stitch-muted max-w-xl leading-relaxed font-medium">
+            Browse our curated selection of premium garments. Each piece is meticulously mapped, hand-cut, and bespoke stitched to your exact measurements by master artisans.
+          </p>
+        </AnimatedContainer>
+      </div>
 
       {/* Category filter */}
       <AnimatedContainer type="fade-in" delay={250} className="px-8 md:px-16 pb-8 max-w-[1400px] mx-auto">
@@ -96,7 +102,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                         : {}),
                       page: String(pagination.page - 1),
                     }).toString()}`}
-                    className="inline-flex items-center gap-2 rounded-full border border-stitch-border bg-white px-6 py-3 text-sm font-medium text-stitch-ink transition-all duration-200 hover:border-stitch-ink hover:-translate-y-0.5"
+                    className="inline-flex items-center gap-2 rounded-full border border-stitch-border dark:border-stitch-border/30 bg-white dark:bg-stitch-cream/40 px-6 py-3 text-sm font-medium text-stitch-ink transition-all duration-200 hover:border-stitch-ink-dark hover:-translate-y-0.5"
                   >
                     ← Previous
                   </Link>
@@ -114,7 +120,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                         : {}),
                       page: String(pagination.page + 1),
                     }).toString()}`}
-                    className="inline-flex items-center gap-2 rounded-full bg-stitch-ink text-white px-6 py-3 text-sm font-medium transition-all duration-200 hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg"
+                    className="inline-flex items-center gap-2 rounded-full bg-stitch-ink-dark text-white dark:bg-stitch-gold dark:text-stitch-ink-dark px-6 py-3 text-sm font-medium transition-all duration-200 hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg"
                   >
                     Next →
                   </Link>

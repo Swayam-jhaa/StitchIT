@@ -24,7 +24,7 @@ export default function OrdersError({
       <div className="flex gap-4 justify-center">
         <button
           onClick={() => reset()}
-          className="px-6 py-2 bg-stitch-ink text-white text-sm font-medium rounded-lg hover:bg-stitch-ink/80 transition-colors"
+          className="px-6 py-2 bg-stitch-ink-dark text-white text-sm font-medium rounded-lg hover:bg-stitch-ink-dark/80 transition-colors"
         >
           Refresh Orders
         </button>

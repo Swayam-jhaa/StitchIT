@@ -472,7 +472,8 @@ export function CustomDesignsClient() {
         {/* Step Container */}
         <div
           ref={containerRef}
-          className="bg-white border border-stitch-border rounded-xl shadow-sm p-6 md:p-8"
+          className="bg-white/80 dark:bg-stitch-cream/5 border border-stitch-border rounded-xl shadow-sm p-6 md:p-8 backdrop-blur-md transition-colors duration-300 shadow-gold-glow"
+
         >
           {/* STEP 1: Inspiration & Specifications */}
           {step === 1 && (

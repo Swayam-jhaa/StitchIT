@@ -137,7 +137,7 @@ export default async function ProductDetailPage({
 
               {/* Delivery estimate — matches .hero-card-tag */}
               {deliveryText && (
-                <div className="bg-stitch-ink text-white rounded-xl p-4 mb-6">
+                <div className="bg-stitch-ink-dark text-white rounded-xl p-4 mb-6">
                   <div className="text-[11px] text-white/50 uppercase tracking-wide mb-1">
                     Delivery Estimate
                   </div>

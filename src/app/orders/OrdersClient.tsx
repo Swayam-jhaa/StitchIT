@@ -149,8 +149,8 @@ export function OrdersClient() {
               onClick={() => setStatusFilter(f.value)}
               className={`rounded-full px-4 py-2 text-sm font-medium transition-all cursor-pointer ${
                 statusFilter === f.value
-                  ? "bg-stitch-ink text-white"
-                  : "bg-stitch-cream text-stitch-ink2 border border-stitch-border hover:border-stitch-ink"
+                  ? "bg-stitch-ink-dark text-white"
+                  : "bg-stitch-cream text-stitch-ink2 border border-stitch-border hover:border-stitch-ink-dark"
               }`}
             >
               {f.label}
@@ -176,7 +176,7 @@ export function OrdersClient() {
             </p>
             <Link
               href="/products"
-              className="inline-flex items-center gap-2 rounded-full bg-stitch-ink text-white px-6 py-3 text-sm font-medium"
+              className="inline-flex items-center gap-2 rounded-full bg-stitch-ink-dark text-white px-6 py-3 text-sm font-medium"
             >
               Browse Collection
             </Link>

@@ -83,20 +83,20 @@ export function OrderSuccessClient() {
           {orderId && (
             <Link
               href={`/orders/${orderId}`}
-              className="inline-flex items-center gap-2 rounded-full bg-stitch-ink text-white px-7 py-3.5 text-sm font-medium transition-all hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg"
+              className="inline-flex items-center gap-2 rounded-full bg-stitch-ink-dark text-white px-7 py-3.5 text-sm font-medium transition-all hover:bg-stitch-gold-dark hover:-translate-y-0.5 hover:shadow-lg"
             >
               View Order Details
             </Link>
           )}
           <Link
             href="/orders"
-            className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-stitch-border bg-transparent text-stitch-ink px-7 py-3.5 text-sm font-medium transition-all hover:border-stitch-ink hover:-translate-y-0.5"
+            className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-stitch-border bg-transparent text-stitch-ink px-7 py-3.5 text-sm font-medium transition-all hover:border-stitch-ink-dark hover:-translate-y-0.5"
           >
             My Orders
           </Link>
           <Link
             href="/products"
-            className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-stitch-border bg-transparent text-stitch-ink px-7 py-3.5 text-sm font-medium transition-all hover:border-stitch-ink hover:-translate-y-0.5"
+            className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-stitch-border bg-transparent text-stitch-ink px-7 py-3.5 text-sm font-medium transition-all hover:border-stitch-ink-dark hover:-translate-y-0.5"
           >
             Continue Shopping
           </Link>

@@ -631,7 +631,7 @@ export function AlterationsClient() {
                     <button
                       type="button"
                       onClick={() => setShowAddressForm(true)}
-                      className="inline-flex items-center gap-2 bg-stitch-ink text-white rounded-full px-5 py-2 text-xs font-semibold hover:bg-stitch-gold-dark transition-all cursor-pointer shadow-xs"
+                      className="inline-flex items-center gap-2 bg-stitch-ink-dark text-white rounded-full px-5 py-2 text-xs font-semibold hover:bg-stitch-gold-dark transition-all cursor-pointer shadow-xs"
                     >
                       Add Address Now
                     </button>
@@ -702,7 +702,7 @@ export function AlterationsClient() {
                   onClick={handleSubmit}
                   id="submit-service-request"
                   disabled={!isFormValid || submitting}
-                  className="w-full sm:w-auto rounded-full bg-stitch-ink text-white px-8 py-3 text-sm font-semibold tracking-wide transition-all duration-200 hover:bg-stitch-gold hover:text-stitch-ink disabled:opacity-40 disabled:hover:bg-stitch-ink disabled:hover:text-white disabled:cursor-not-allowed cursor-pointer shadow-xs flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto rounded-full bg-stitch-ink-dark text-white px-8 py-3 text-sm font-semibold tracking-wide transition-all duration-200 hover:bg-stitch-gold hover:text-stitch-ink disabled:opacity-40 disabled:hover:bg-stitch-ink-dark disabled:hover:text-white disabled:cursor-not-allowed cursor-pointer shadow-xs flex items-center justify-center gap-2"
                 >
                   {submitting ? (
                     <>
